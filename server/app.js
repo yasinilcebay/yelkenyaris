@@ -66,7 +66,9 @@ export function createGameServer({ port = 3000, host, tickMs = 1000 / 60, log = 
   const server = http.createServer(app);
   const wss = new WebSocketServer({
     server, path: base + '/ws', maxPayload: 64 * 1024,
-    verifyClient: info => !origins.length || origins.includes(info.origin)
+    // Origin kontrolü başka sitelerdeki sayfaları engeller. Origin başlığı göndermeyen uygulama istemcileri
+    // (Unity exe / Android) kabul edilir.
+    verifyClient: info => !origins.length || !info.origin || origins.includes(info.origin)
   });
 
   wss.on('connection', (ws, req) => {

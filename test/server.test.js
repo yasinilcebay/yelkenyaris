@@ -242,6 +242,19 @@ test('hakem protesto modunu canlı değiştirir; herkese bildirilir', async () =
   await p.close(); await ref.close();
 });
 
+test('ALLOWED_ORIGINS: yabancı site reddedilir, Origin göndermeyen uygulama (Unity) kabul edilir', async () => {
+  process.env.ALLOWED_ORIGINS = 'https://games.ilcebay.com';
+  const s2 = await createGameServer({ port: 0, log: () => { } });
+  delete process.env.ALLOWED_ORIGINS;
+  const u = `ws://127.0.0.1:${s2.port}/ws`;
+  const tryOpen = headers => new Promise(res => { const w = new WebSocket(u, { headers }); w.once('open', () => { w.close(); res('ok'); }); w.once('unexpected-response', (q, r) => res(r.statusCode)); w.once('error', () => res('err')); });
+  try {
+    assert.equal(await tryOpen({}), 'ok', 'Origin yok (Unity exe/Android)');
+    assert.equal(await tryOpen({ Origin: 'https://games.ilcebay.com' }), 'ok');
+    assert.equal(await tryOpen({ Origin: 'https://kotu-site.example' }), 401);
+  } finally { await s2.close(); }
+});
+
 test('hakem olmayan biri hakem komutu veremez', async () => {
   const { ref, created } = await makeRoom();
   const p = client(); await p.open();
