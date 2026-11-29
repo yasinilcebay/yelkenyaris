@@ -1,0 +1,207 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Opti Regata</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=Atkinson+Hyperlegible:wght@400;700&display=swap" rel="stylesheet">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M16 3 L16 24 L6 24 Z' fill='%23ffffff'/%3E%3Cpath d='M4 26 h24 l-4 4 H8 Z' fill='%23ff6b1a'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<canvas id="cv" aria-label="Yarış alanı"></canvas>
+
+<section id="menu" class="screen">
+  <div class="card">
+    <h1 class="brand">Opti Regata<small>Optimist yarış antrenmanı. Hakem parkuru çizer ve oda açar, öğrenciler aynı rüzgârda canlı yarışır.</small></h1>
+    <div class="menu-actions">
+      <button class="primary" id="mRef">Parkur hazırla, oda aç <span>hakem</span></button>
+      <button id="mJoin" aria-expanded="false">Odaya katıl <span>davet kodu</span></button>
+      <button id="mSolo">Tek başına antrenman <span>sanal rakiplerle</span></button>
+    </div>
+    <div id="joinBox" hidden>
+      <label class="row"><span class="lbl">Davet kodu</span><input id="iCode" inputmode="numeric" autocomplete="off" placeholder="6 haneli kod ya da bağlantı"></label>
+      <label class="row"><span class="lbl">Adın</span><input id="iJoinName" maxlength="14" autocomplete="nickname" placeholder="Örn. Ayşe"></label>
+      <button class="mark" id="bJoinRoom">Katıl</button>
+      <p class="err" id="joinErr"></p>
+    </div>
+  </div>
+</section>
+
+<section id="editor" class="screen" hidden>
+  <div class="ed-top">
+    <button id="eBack">Ana menü</button>
+    <button id="eAdd" aria-pressed="false">Şamandıra ekle</button>
+    <button id="eFit">Sığdır</button>
+    <button id="eMap">Kıyıyı göster</button>
+  </div>
+  <p class="ed-hint" id="eHint">Şamandıraları, start ve bitiş uçlarını sürükleyerek taşı. Boş suyu sürükleyince harita kayar.</p>
+  <aside class="panel">
+    <h2>Parkur</h2>
+    <label class="row"><span class="lbl">Yarış yeri</span><select id="iVenue"></select></label>
+    <p class="hint" id="venueNote"></p>
+    <div class="seg" id="presets">
+      <button data-p="wl">Orsa-pupa</button><button data-p="trap">Trapez</button><button data-p="tri">Üçgen</button>
+    </div>
+    <label class="row"><span class="lbl">Orsa ayağı uzunluğu <output id="oLeg"></output></span><input type="range" id="iLeg" min="100" max="450" step="10"></label>
+    <p class="hint">Şablon seçince parkur mevcut rüzgâra göre yeniden kurulur. Yer seçince o yerin tipik rüzgârı ve dalgası gelir.</p>
+
+    <h3>Rüzgâr</h3>
+    <label class="row"><span class="lbl">Yön <output id="oDir"></output></span><input type="range" id="iDir" min="0" max="355" step="5"></label>
+    <button class="small" id="bAlign" hidden>Parkuru yeni rüzgâra döndür</button>
+    <label class="row"><span class="lbl">Hız <output id="oTws"></output></span><input type="range" id="iTws" min="4" max="22" step="1"></label>
+    <label class="row"><span class="lbl">Salınım (sağa-sola dönme) <output id="oShift"></output></span><input type="range" id="iShift" min="0" max="25" step="1"></label>
+    <label class="row"><span class="lbl">Salınım periyodu <output id="oPer"></output></span><input type="range" id="iPer" min="30" max="240" step="10"></label>
+    <label class="row"><span class="lbl">Hamle ve boşluk yoğunluğu <output id="oGust"></output></span><input type="range" id="iGust" min="0" max="10" step="1"></label>
+    <button class="small" id="bSeed">Yeni rüzgâr deseni</button>
+
+    <h3>Dalga</h3>
+    <label class="row"><span class="lbl">Yükseklik <output id="oWaveH"></output></span><input type="range" id="iWaveH" min="0" max="2" step="0.1"></label>
+    <label class="row"><span class="lbl">Geldiği yön <output id="oWaveDir"></output></span><input type="range" id="iWaveDir" min="0" max="355" step="5"></label>
+    <p class="hint">Karşıdan gelen dalga tekneyi yavaşlatır, omuzluktan gelen dalga başı savurur, arkadan gelen dalga sörf yaptırır.</p>
+
+    <h3>Şamandıralar ve rota</h3>
+    <ol id="markList"></ol>
+    <p class="hint">İskelede bırak: şamandıra teknenin solunda kalır, sola dönülür. Sancakta bırak: sağında kalır, sağa dönülür.</p>
+    <label class="row"><span class="lbl">Rota (şamandıra sırası)</span><input id="iRoute" inputmode="numeric" placeholder="1, 2, 3"></label>
+    <p class="hint" id="routeHint"></p>
+
+    <h3>Yarış</h3>
+    <label class="row"><span class="lbl">Odadaki toplam tekne <output id="oFleet"></output></span><input type="range" id="iFleet" min="1" max="20" step="1"></label>
+    <p class="hint">En fazla 10 öğrenci katılabilir. Öğrenci sayısı bundan azsa boş yerleri sanal rakipler doldurur.</p>
+    <label class="row"><span class="lbl">Denemede sanal rakip sayısı <output id="oBots"></output></span><input type="range" id="iBots" min="0" max="9" step="1"></label>
+    <div class="two">
+      <label class="row"><span class="lbl">Rakip seviyesi</span><select id="iLevel"><option value="0">Kolay</option><option value="1">Orta</option><option value="2">Zor</option></select></label>
+      <label class="row"><span class="lbl">Start sayımı</span><select id="iCount"><option value="30">30 sn</option><option value="60">1 dk</option><option value="120">2 dk</option><option value="180">3 dk</option></select></label>
+    </div>
+    <label class="row"><span class="lbl">Oyun hızı</span><select id="iSpeed"><option value="1">Gerçek zaman</option><option value="1.5">1,5 kat</option><option value="2">2 kat</option><option value="3">3 kat</option></select></label>
+    <label class="check"><input type="checkbox" id="iHelp"><span>Yardımcı çizgiler: layline'lar ve sonraki şamandıraya kılavuz çizgi</span></label>
+    <label class="check"><input type="checkbox" id="iRules"><span>Yol hakkı kuralları ve protesto (temas olunca ihlal eden tekne ceza dönüşü atar)</span></label>
+    <div class="actions">
+      <button id="bTest">Dene</button>
+      <button class="mark" id="bOpen">Oda aç</button>
+    </div>
+    <p class="err" id="edErr"></p>
+  </aside>
+</section>
+
+<section id="lobby" class="screen" hidden>
+  <div class="card">
+    <h1>Start'a hazır mısın?</h1>
+    <dl class="facts" id="facts"></dl>
+    <label>Adın<input id="iName" maxlength="14" autocomplete="nickname" placeholder="Örn. Ayşe"></label>
+    <button class="primary" id="bJoin">Yarışa başla</button>
+    <details>
+      <summary>Nasıl oynanır?</summary>
+      <p>Sol ve sağ ok tuşları (ya da ekrandaki düğmeler) dümeni çevirir. Boşluk tuşu, rüzgâra göre tiramola ya da kavança attırır.</p>
+      <p>Rüzgârın geldiği yöne 45 dereceden daha dar gidemezsin; orsada zikzak çizerek ilerlersin. Sol alttaki pusulada kırmızı bölge bu ölü bölgedir.</p>
+      <p>Geri sayım bitmeden start hattını geçersen erken çıkış sayılır; hattın altına dönüp yeniden geçmen gerekir. Şamandıraları ok yönünde, gösterilen taraftan dön.</p>
+      <p>Sudaki koyu lekeler hamledir, oradan geçen tekne hızlanır. Açık lekeler rüzgâr boşluğudur. Beyaz çizgiler dalga tepeleridir.</p>
+      <p>Yol hakkı: iskele kontradaki tekne sancak kontradakine, rüzgârüstündeki tekne rüzgâraltındakine, arkadaki tekne öndekine yol verir. Temas olursa ihlal eden C tuşuyla 720° ceza dönüşü atar; atmazsa diğer tekne X tuşuyla protesto eder.</p>
+    </details>
+    <button id="bLobbyBack" class="small" style="margin-top:12px">Geri</button>
+  </div>
+</section>
+
+<section id="ref" class="screen" hidden>
+  <div class="ed-top">
+    <button id="rfFit">Sığdır</button>
+  </div>
+  <aside class="panel" aria-label="Hakem paneli">
+    <h2>Hakem paneli</h2>
+    <p class="code-big" id="rfCode" aria-label="Davet kodu"></p>
+    <div id="rfQr" class="qr"></div>
+    <div class="linkrow"><input id="rfLink" readonly aria-label="Davet bağlantısı"><button id="rfCopy">Kopyala</button></div>
+    <p class="hint">Öğrenciler bağlantıyı açar, QR kodu okutur ya da ana menüde "Odaya katıl"a bu kodu yazar. Hesap gerekmez.</p>
+
+    <h3>Öğrenciler <span id="rfCount" class="muted"></span></h3>
+    <ul id="rfPlayers" class="plist"></ul>
+    <label class="row"><span class="lbl">Toplam tekne <output id="rfFleetOut"></output></span><input type="range" id="rfFleet" min="1" max="20" step="1"></label>
+
+    <h3>Start</h3>
+    <p id="rfStatus" class="status"></p>
+    <div class="btns">
+      <button class="mark" id="rfStart">Start sayımını başlat</button>
+      <button id="rfPostpone">Ertele (AP)</button>
+      <button class="mark" id="rfResume">Sayımı yeniden başlat</button>
+      <button id="rfRecall">Genel geri çağırma</button>
+      <button id="rfFinish">Yarışı bitir</button>
+      <button id="rfEdit">Parkuru düzenle</button>
+    </div>
+
+    <h3>Rüzgâr ve dalga <span class="muted">(canlı)</span></h3>
+    <label class="row"><span class="lbl">Yön <output id="ocDir"></output></span><input type="range" id="cDir" min="0" max="355" step="5"></label>
+    <label class="row"><span class="lbl">Hız <output id="ocTws"></output></span><input type="range" id="cTws" min="3" max="25" step="1"></label>
+    <label class="row"><span class="lbl">Salınım <output id="ocShift"></output></span><input type="range" id="cShift" min="0" max="30" step="1"></label>
+    <label class="row"><span class="lbl">Salınım periyodu <output id="ocPer"></output></span><input type="range" id="cPer" min="30" max="240" step="10"></label>
+    <label class="row"><span class="lbl">Puf yoğunluğu <output id="ocGust"></output></span><input type="range" id="cGust" min="0" max="10" step="1"></label>
+    <label class="row"><span class="lbl">Dalga yüksekliği <output id="ocWaveH"></output></span><input type="range" id="cWaveH" min="0" max="2" step="0.1"></label>
+    <label class="row"><span class="lbl">Dalga yönü <output id="ocWaveDir"></output></span><input type="range" id="cWaveDir" min="0" max="355" step="5"></label>
+    <button class="small" id="rfVenueCond">Yerin tipik koşullarına dön</button>
+    <p class="hint">Değişiklik tüm teknelere anında gönderilir; rüzgâr ve dalga yeni değere birkaç saniyede yumuşakça geçer.</p>
+
+    <h3>Olaylar ve protestolar</h3>
+    <ul id="rfInc" class="inc"></ul>
+
+    <h3 id="rfTableTitle">Sıralama</h3>
+    <table><thead><tr><th>Sıra</th><th>Yelkenci</th><th>Durum</th></tr></thead><tbody id="rfTable"></tbody></table>
+
+    <button id="rfClose" class="small danger" style="margin-top:22px">Odayı kapat</button>
+  </aside>
+</section>
+
+<section id="wait" class="screen" hidden>
+  <div class="card">
+    <h1 id="wtTitle"></h1>
+    <p id="wtStatus" class="status"></p>
+    <dl class="facts" id="wtFacts"></dl>
+    <ul id="wtPlayers" class="plist"></ul>
+    <button id="wtLeave" class="small">Odadan çık</button>
+  </div>
+</section>
+
+<section id="hud" class="screen" hidden>
+  <div class="hud-top">
+    <div class="chip" id="hTime"></div>
+    <div class="chip" id="hNext"></div>
+    <div class="chip" id="hPos"></div>
+  </div>
+  <div class="hud-side">
+    <button id="bZin" aria-label="Yakınlaştır">+</button>
+    <button id="bZout" aria-label="Uzaklaştır">−</button>
+    <button id="bPause" class="txt" aria-label="Duraklat">II</button>
+    <button id="bQuit" class="txt">Çık</button>
+  </div>
+  <div id="banner" hidden></div>
+  <div class="hud-act">
+    <button id="bPen" class="mark" hidden>Ceza dönüşü (C)</button>
+    <button id="bProt" class="bad" hidden>Protesto! (X)</button>
+  </div>
+  <div class="touch">
+    <button id="tL" aria-label="Dümen sola">◀</button>
+    <button id="tTurn">Tiramola</button>
+    <button id="tR" aria-label="Dümen sağa">▶</button>
+  </div>
+  <p class="keyhint">← → dümen, boşluk: tiramola ya da kavança, C: ceza dönüşü, X: protesto</p>
+</section>
+
+<section id="results" class="screen" hidden>
+  <div class="card">
+    <h2 id="rTitle"></h2>
+    <p id="rSub"></p>
+    <table><thead><tr><th>Sıra</th><th>Yelkenci</th><th>Süre</th><th>Fark</th></tr></thead><tbody id="rBody"></tbody></table>
+    <div class="actions">
+      <button id="rBack">Parkura dön</button>
+      <button class="primary" id="rAgain">Tekrar yarış</button>
+    </div>
+  </div>
+</section>
+
+<div id="conn" hidden role="status">Bağlantı koptu, yeniden bağlanılıyor…</div>
+<div id="toast" hidden role="status"></div>
+<script src="config.js"></script>
+<script type="module" src="src/main.js"></script>
+</body>
+</html>

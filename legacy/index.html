@@ -1,0 +1,1306 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Opti Regata</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=Atkinson+Hyperlegible:wght@400;700&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<style>
+:root {
+  --water: #1c7da6; --water-2: #135f82; --paper: #f2f8fa; --panel: #ffffff; --ink: #0c2b3d; --muted: #58727f;
+  --line: #d3e3e9; --mark: #ff6b1a; --signal: #ffd23f; --good: #16946d; --bad: #d9342e; --field: #eef5f8;
+  --display: "Bricolage Grotesque", "Trebuchet MS", system-ui, sans-serif;
+  --body: "Atkinson Hyperlegible", "Segoe UI", system-ui, sans-serif;
+  box-sizing: border-box;
+  padding-top: env(safe-area-inset-top, 0px); padding-bottom: env(safe-area-inset-bottom, 0px);
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) { --paper: #0a1d2a; --panel: #0f2636; --ink: #e2f0f5; --muted: #8eb0bf; --line: #21435a; --field: #15324a; }
+}
+:root[data-theme="dark"] { --paper: #0a1d2a; --panel: #0f2636; --ink: #e2f0f5; --muted: #8eb0bf; --line: #21435a; --field: #15324a; }
+*, *::before, *::after { box-sizing: inherit; }
+html { height: 100%; scroll-padding-top: env(safe-area-inset-top, 0px); }
+body { height: 100%; margin: 0; overflow: hidden; background: var(--water); color: var(--ink); font: 16px/1.45 var(--body); -webkit-tap-highlight-color: transparent; }
+#cv { position: fixed; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; }
+.screen { position: fixed; inset: 0; pointer-events: none; padding: env(safe-area-inset-top, 0px) 0 env(safe-area-inset-bottom, 0px); }
+[hidden] { display: none !important; }
+.screen > * { pointer-events: auto; }
+h1, h2, h3 { font-family: var(--display); margin: 0; line-height: 1.05; }
+button { font: 700 15px/1 var(--body); color: var(--ink); background: var(--field); border: 1.5px solid var(--line); border-radius: 10px; padding: 11px 14px; cursor: pointer; }
+button:hover { border-color: var(--muted); }
+button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible, summary:focus-visible { outline: 3px solid var(--signal); outline-offset: 2px; }
+button.primary { background: var(--ink); color: var(--panel); border-color: var(--ink); }
+button.mark { background: var(--mark); color: #fff; border-color: var(--mark); }
+button[aria-pressed="true"] { background: var(--signal); border-color: #c9a100; color: #0c2b3d; }
+input, select, textarea { font: 16px var(--body); color: var(--ink); background: var(--field); border: 1.5px solid var(--line); border-radius: 8px; padding: 8px 10px; width: 100%; }
+input[type=range] { padding: 0; border: 0; background: none; accent-color: var(--mark); height: 26px; }
+.card { background: var(--panel); border-radius: 18px; box-shadow: 0 18px 50px rgba(4, 30, 46, .35); }
+
+/* menu */
+#menu { display: flex; align-items: flex-end; padding: 24px; }
+#menu .card { width: min(440px, 100%); padding: 28px 28px 24px; margin: auto auto 0 max(0px, 4vw); }
+.brand { font-size: clamp(46px, 9vw, 76px); font-weight: 800; letter-spacing: -.035em; line-height: .9; }
+.brand small { display: block; font-size: .3em; letter-spacing: 0; font-weight: 600; color: var(--muted); margin-top: 10px; line-height: 1.2; }
+.menu-actions { display: grid; gap: 10px; margin-top: 22px; }
+.menu-actions button { padding: 15px 16px; font-size: 16px; text-align: left; display: flex; justify-content: space-between; align-items: center; }
+.menu-actions button span { font-weight: 400; font-size: 13px; color: inherit; opacity: .75; }
+#joinBox { margin-top: 12px; display: grid; gap: 8px; }
+#joinBox textarea { height: 64px; resize: none; font-size: 13px; }
+.err { color: var(--bad); font-size: 14px; min-height: 1em; margin: 0; }
+
+/* editor */
+.ed-top { position: absolute; top: calc(env(safe-area-inset-top, 0px) + 12px); left: 12px; display: flex; gap: 8px; flex-wrap: wrap; }
+.ed-top button { box-shadow: 0 4px 14px rgba(4, 30, 46, .25); }
+.ed-hint { position: absolute; left: 12px; bottom: calc(env(safe-area-inset-bottom, 0px) + 12px); background: rgba(8, 36, 52, .72); color: #e8f4f8; font-size: 13px; padding: 7px 11px; border-radius: 8px; max-width: min(420px, calc(100% - 400px)); }
+.panel { position: absolute; top: 0; right: 0; bottom: 0; width: 360px; background: var(--panel); overflow-y: auto; padding: calc(env(safe-area-inset-top, 0px) + 18px) 20px calc(env(safe-area-inset-bottom, 0px) + 20px); box-shadow: -10px 0 40px rgba(4, 30, 46, .3); }
+.panel h2 { font-size: 30px; font-weight: 800; letter-spacing: -.02em; }
+.panel h3 { font-size: 18px; font-weight: 800; margin: 24px 0 10px; padding-top: 16px; border-top: 1.5px solid var(--line); }
+.seg { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin: 12px 0 10px; }
+.seg button { padding: 10px 6px; font-size: 14px; }
+.row { display: block; margin: 10px 0; font-size: 14px; }
+.row .lbl { display: flex; justify-content: space-between; gap: 8px; margin-bottom: 2px; }
+.row output { font-weight: 700; font-variant-numeric: tabular-nums; }
+.hint { font-size: 13px; color: var(--muted); margin: 6px 0; }
+.check { display: flex; gap: 10px; align-items: flex-start; font-size: 14px; margin: 12px 0; }
+.check input { width: 20px; height: 20px; margin: 1px 0 0; accent-color: var(--mark); flex: none; }
+#markList { list-style: none; margin: 0 0 8px; padding: 0; display: grid; gap: 6px; }
+#markList li { display: grid; grid-template-columns: 34px 1fr auto; gap: 8px; align-items: center; }
+#markList .num { width: 34px; height: 34px; border-radius: 50%; background: var(--mark); color: #fff; font: 800 16px var(--display); display: grid; place-items: center; }
+#markList button { padding: 8px 10px; font-size: 13px; }
+.two { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.actions { display: grid; grid-template-columns: 1fr 1.4fr; gap: 8px; margin-top: 22px; }
+.actions button { padding: 14px 10px; }
+.small { font-size: 13px; padding: 8px 10px; }
+
+@media (max-width: 760px) {
+  .ed-top button { padding: 9px 11px; font-size: 14px; }
+  .panel { top: auto; left: 0; width: auto; height: 50%; border-radius: 18px 18px 0 0; padding-top: 16px; box-shadow: 0 -10px 40px rgba(4, 30, 46, .3); }
+  .ed-hint { display: none; }
+}
+
+/* lobby */
+#lobby { display: flex; align-items: flex-end; padding: 20px; }
+#lobby .card { width: min(420px, 100%); padding: 24px; margin: auto auto 0 max(0px, 3vw); }
+#lobby h1 { font-size: 40px; font-weight: 800; letter-spacing: -.03em; }
+.facts { display: grid; grid-template-columns: auto 1fr; gap: 4px 14px; margin: 14px 0 16px; font-size: 15px; }
+.facts dt { color: var(--muted); }
+.facts dd { margin: 0; font-weight: 700; }
+#lobby label { font-size: 14px; display: grid; gap: 4px; }
+#lobby .primary { width: 100%; margin-top: 12px; padding: 16px; font-size: 17px; }
+details { font-size: 14px; margin-top: 12px; }
+summary { cursor: pointer; font-weight: 700; }
+details p { margin: 6px 0; color: var(--muted); }
+
+/* hud */
+.hud-top { position: absolute; top: calc(env(safe-area-inset-top, 0px) + 10px); left: 10px; right: 10px; display: flex; gap: 8px; justify-content: space-between; align-items: flex-start; pointer-events: none; }
+.chip { background: rgba(8, 36, 52, .78); color: #fff; border-radius: 12px; padding: 8px 12px; font-variant-numeric: tabular-nums; pointer-events: none; }
+.chip b { display: block; font: 800 24px/1 var(--display); }
+.chip small { font-size: 12px; opacity: .8; }
+#hNext { text-align: center; flex: 0 1 auto; }
+#hNext b { font-size: 19px; }
+.hud-side { position: absolute; right: 10px; top: calc(env(safe-area-inset-top, 0px) + 230px); display: grid; gap: 6px; }
+.hud-side button { width: 46px; height: 46px; padding: 0; font-size: 20px; background: rgba(8, 36, 52, .78); color: #fff; border-color: transparent; }
+.hud-side button.txt { font-size: 13px; }
+#banner { position: absolute; left: 0; right: 0; margin: 0 auto; width: max-content; top: 30%; background: var(--signal); color: #0c2b3d; font: 800 clamp(18px, 3.4vw, 26px)/1.15 var(--display); padding: 12px 18px; border-radius: 12px; text-align: center; max-width: min(560px, 90vw); pointer-events: none; box-shadow: 0 10px 30px rgba(0, 0, 0, .25); }
+#banner.bad { background: var(--bad); color: #fff; }
+#banner.good { background: var(--good); color: #fff; }
+#banner[hidden] { display: none; }
+.touch { position: absolute; left: 0; right: 0; bottom: calc(env(safe-area-inset-bottom, 0px) + 14px); display: none; justify-content: space-between; align-items: flex-end; padding: 0 14px; pointer-events: none; }
+.touch button { pointer-events: auto; width: 84px; height: 84px; border-radius: 50%; font-size: 30px; background: rgba(255, 255, 255, .88); color: #0c2b3d; border: 0; touch-action: none; user-select: none; -webkit-user-select: none; }
+.touch button.active { background: var(--signal); }
+.touch #tTurn { width: auto; height: 56px; border-radius: 28px; padding: 0 20px; font-size: 16px; background: var(--ink); color: #fff; margin-bottom: 14px; }
+body.coarse .touch { display: flex; }
+.keyhint { position: absolute; bottom: calc(env(safe-area-inset-bottom, 0px) + 12px); left: 50%; transform: translateX(-50%); margin: 0; font-size: 13px; color: #e8f4f8; background: rgba(8, 36, 52, .6); padding: 6px 10px; border-radius: 8px; white-space: nowrap; pointer-events: none; }
+body.coarse .keyhint { display: none; }
+
+/* results + modal */
+#results, .modal { display: flex; align-items: center; justify-content: center; padding: 16px; background: rgba(4, 25, 38, .45); pointer-events: auto; }
+#results .card, .modal .card { width: min(480px, 100%); max-height: 100%; overflow-y: auto; padding: 24px; }
+#results h2 { font-size: 36px; font-weight: 800; letter-spacing: -.02em; }
+#rSub { color: var(--muted); margin: 6px 0 14px; }
+table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+th { text-align: left; font-size: 13px; color: var(--muted); font-weight: 400; padding: 4px 6px; }
+td { padding: 8px 6px; border-top: 1px solid var(--line); }
+td:first-child { font: 800 18px var(--display); width: 36px; }
+tr.me td { background: color-mix(in srgb, var(--signal) 30%, transparent); }
+.sw { display: inline-block; width: 12px; height: 12px; border-radius: 3px; margin-right: 8px; vertical-align: -1px; }
+.modal[hidden] { display: none; }
+.modal h2 { font-size: 30px; font-weight: 800; }
+#qr { display: grid; place-items: center; background: #fff; padding: 14px; border-radius: 12px; margin: 14px auto; width: max-content; }
+#qr img, #qr canvas { width: 220px; height: 220px; image-rendering: pixelated; }
+.linkrow { display: grid; grid-template-columns: 1fr auto; gap: 8px; }
+.linkrow input { font-size: 13px; }
+#shCode { height: 80px; font-size: 12px; resize: none; margin-top: 8px; word-break: break-all; }
+.note { font-size: 13px; background: var(--field); border-radius: 10px; padding: 10px 12px; color: var(--muted); margin-top: 12px; }
+#toast { position: fixed; left: 50%; bottom: calc(env(safe-area-inset-bottom, 0px) + 24px); transform: translateX(-50%); background: var(--ink); color: var(--panel); padding: 10px 16px; border-radius: 10px; font-weight: 700; z-index: 10; }
+#toast[hidden] { display: none; }
+@media (prefers-reduced-motion: reduce) { * { scroll-behavior: auto !important; } }
+</style>
+</head>
+<body>
+<canvas id="cv" aria-label="Yarış alanı"></canvas>
+
+<section id="menu" class="screen">
+  <div class="card">
+    <h1 class="brand">Opti Regata<small>Optimist yarış antrenmanı. Antrenör parkuru çizer, öğrenciler aynı rüzgârda yarışır.</small></h1>
+    <div class="menu-actions">
+      <button class="primary" id="mCoach">Parkur hazırla <span>antrenör</span></button>
+      <button id="mQuick">Hızlı yarış <span>hazır trapez parkur</span></button>
+      <button id="mJoin" aria-expanded="false">Kodla katıl <span>öğrenci</span></button>
+    </div>
+    <div id="joinBox" hidden>
+      <textarea id="iJoin" placeholder="Antrenörün gönderdiği bağlantıyı veya parkur kodunu yapıştır"></textarea>
+      <button class="mark" id="bJoinCode">Parkuru aç</button>
+      <p class="err" id="joinErr"></p>
+    </div>
+  </div>
+</section>
+
+<section id="editor" class="screen" hidden>
+  <div class="ed-top">
+    <button id="eBack">Ana menü</button>
+    <button id="eAdd" aria-pressed="false">Şamandıra ekle</button>
+    <button id="eFit">Sığdır</button>
+  </div>
+  <p class="ed-hint" id="eHint">Şamandıraları, start ve bitiş uçlarını sürükleyerek taşı. Boş suyu sürükleyince harita kayar.</p>
+  <aside class="panel">
+    <h2>Parkur</h2>
+    <div class="seg" id="presets">
+      <button data-p="wl">Orsa-pupa</button><button data-p="trap">Trapez</button><button data-p="tri">Üçgen</button>
+    </div>
+    <label class="row"><span class="lbl">Orsa ayağı uzunluğu <output id="oLeg"></output></span><input type="range" id="iLeg" min="100" max="450" step="10"></label>
+    <p class="hint">Şablon seçince parkur mevcut rüzgâra göre yeniden kurulur.</p>
+
+    <h3>Rüzgâr</h3>
+    <label class="row"><span class="lbl">Yön <output id="oDir"></output></span><input type="range" id="iDir" min="0" max="355" step="5"></label>
+    <button class="small" id="bAlign" hidden>Parkuru yeni rüzgâra döndür</button>
+    <label class="row"><span class="lbl">Hız <output id="oTws"></output></span><input type="range" id="iTws" min="4" max="18" step="1"></label>
+    <label class="row"><span class="lbl">Salınım (sağa-sola dönme) <output id="oShift"></output></span><input type="range" id="iShift" min="0" max="25" step="1"></label>
+    <label class="row"><span class="lbl">Salınım periyodu <output id="oPer"></output></span><input type="range" id="iPer" min="30" max="240" step="10"></label>
+    <label class="row"><span class="lbl">Hamle ve boşluk yoğunluğu <output id="oGust"></output></span><input type="range" id="iGust" min="0" max="10" step="1"></label>
+    <button class="small" id="bSeed">Yeni rüzgâr deseni</button>
+    <p class="hint">Paylaşılan her yarışta rüzgâr deseni aynıdır; öğrencilerin süreleri adil karşılaştırılır.</p>
+
+    <h3>Şamandıralar ve rota</h3>
+    <ol id="markList"></ol>
+    <p class="hint">İskelede bırak: şamandıra teknenin solunda kalır, sola dönülür. Sancakta bırak: sağında kalır, sağa dönülür.</p>
+    <label class="row"><span class="lbl">Rota (şamandıra sırası)</span><input id="iRoute" inputmode="numeric" placeholder="1, 2, 3"></label>
+    <p class="hint" id="routeHint"></p>
+
+    <h3>Yarış</h3>
+    <label class="row"><span class="lbl">Sanal rakip sayısı <output id="oBots"></output></span><input type="range" id="iBots" min="0" max="9" step="1"></label>
+    <div class="two">
+      <label class="row"><span class="lbl">Rakip seviyesi</span><select id="iLevel"><option value="0">Kolay</option><option value="1">Orta</option><option value="2">Zor</option></select></label>
+      <label class="row"><span class="lbl">Start sayımı</span><select id="iCount"><option value="30">30 sn</option><option value="60">1 dk</option><option value="120">2 dk</option><option value="180">3 dk</option></select></label>
+    </div>
+    <label class="row"><span class="lbl">Oyun hızı</span><select id="iSpeed"><option value="1">Gerçek zaman</option><option value="1.5">1,5 kat</option><option value="2">2 kat</option><option value="3">3 kat</option></select></label>
+    <label class="check"><input type="checkbox" id="iHelp"><span>Yardımcı çizgiler: layline'lar ve sonraki şamandıraya kılavuz çizgi</span></label>
+    <div class="actions">
+      <button id="bTest">Dene</button>
+      <button class="mark" id="bShare">Öğrencilerle paylaş</button>
+    </div>
+    <p class="err" id="edErr"></p>
+  </aside>
+</section>
+
+<section id="lobby" class="screen" hidden>
+  <div class="card">
+    <h1>Start'a hazır mısın?</h1>
+    <dl class="facts" id="facts"></dl>
+    <label>Adın<input id="iName" maxlength="14" autocomplete="nickname" placeholder="Örn. Ayşe"></label>
+    <button class="primary" id="bJoin">Yarışa başla</button>
+    <details>
+      <summary>Nasıl oynanır?</summary>
+      <p>Sol ve sağ ok tuşları (ya da ekrandaki düğmeler) dümeni çevirir. Boşluk tuşu, rüzgâra göre tiramola ya da kavança attırır.</p>
+      <p>Rüzgârın geldiği yöne 45 dereceden daha dar gidemezsin; orsada zikzak çizerek ilerlersin. Sol alttaki pusulada kırmızı bölge bu ölü bölgedir.</p>
+      <p>Geri sayım bitmeden start hattını geçersen erken çıkış sayılır; hattın altına dönüp yeniden geçmen gerekir. Şamandıraları ok yönünde, gösterilen taraftan dön.</p>
+      <p>Sudaki koyu lekeler hamledir, oradan geçen tekne hızlanır. Açık lekeler rüzgâr boşluğudur.</p>
+    </details>
+    <button id="bLobbyBack" class="small" style="margin-top:12px">Geri</button>
+  </div>
+</section>
+
+<section id="hud" class="screen" hidden>
+  <div class="hud-top">
+    <div class="chip" id="hTime"></div>
+    <div class="chip" id="hNext"></div>
+    <div class="chip" id="hPos"></div>
+  </div>
+  <div class="hud-side">
+    <button id="bZin" aria-label="Yakınlaştır">+</button>
+    <button id="bZout" aria-label="Uzaklaştır">−</button>
+    <button id="bPause" class="txt" aria-label="Duraklat">II</button>
+    <button id="bQuit" class="txt">Çık</button>
+  </div>
+  <div id="banner" hidden></div>
+  <div class="touch">
+    <button id="tL" aria-label="Dümen sola">◀</button>
+    <button id="tTurn">Tiramola</button>
+    <button id="tR" aria-label="Dümen sağa">▶</button>
+  </div>
+  <p class="keyhint">← → dümen, boşluk: tiramola ya da kavança, P: duraklat</p>
+</section>
+
+<section id="results" class="screen" hidden>
+  <div class="card">
+    <h2 id="rTitle"></h2>
+    <p id="rSub"></p>
+    <table><thead><tr><th>Sıra</th><th>Yelkenci</th><th>Süre</th><th>Fark</th></tr></thead><tbody id="rBody"></tbody></table>
+    <div class="actions">
+      <button id="rBack">Parkura dön</button>
+      <button class="primary" id="rAgain">Tekrar yarış</button>
+    </div>
+  </div>
+</section>
+
+<div class="modal screen" id="share" hidden role="dialog" aria-modal="true" aria-labelledby="shTitle">
+  <div class="card">
+    <h2 id="shTitle">Öğrencilerle paylaş</h2>
+    <p class="hint">Öğrenci bağlantıyı açınca ya da QR kodu okutunca doğrudan bu parkura, bu rüzgâra ve bu rakiplere gelir.</p>
+    <div id="qr"></div>
+    <div class="linkrow"><input id="shLink" readonly aria-label="Paylaşım bağlantısı"><button id="bCopyLink">Kopyala</button></div>
+    <details>
+      <summary>Parkur kodu</summary>
+      <p>Bağlantı açılmazsa öğrenci bu kodu ana menüdeki "Kodla katıl" alanına yapıştırabilir.</p>
+      <textarea id="shCode" readonly aria-label="Parkur kodu"></textarea>
+      <button class="small" id="bCopyCode">Kodu kopyala</button>
+    </details>
+    <p class="note">Bu aşamada her öğrenci aynı parkurda sanal rakiplere karşı yarışır. Canlı, herkesin aynı anda yarıştığı sürüm bir sonraki adım.</p>
+    <button class="primary" id="bCloseShare" style="width:100%;margin-top:14px">Kapat</button>
+  </div>
+</div>
+<div id="toast" hidden></div>
+
+<script>
+// ================= SIM =================
+const D2R = Math.PI / 180, KN = 0.514444, UP = 45, VIS = 2.4;
+function norm180(a) { a = ((a + 180) % 360 + 360) % 360; return a - 180; }
+function norm360(a) { return ((a % 360) + 360) % 360; }
+function bvec(b) { return { x: Math.sin(b * D2R), y: -Math.cos(b * D2R) }; }
+function bearing(dx, dy) { return norm360(Math.atan2(dx, -dy) / D2R); }
+function clamp(v, a, b) { return v < a ? a : v > b ? b : v; }
+function dist(a, b) { return Math.hypot(a.x - b.x, a.y - b.y); }
+function mid(a, b) { return { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 }; }
+function rightOf(v) { return { x: -v.y, y: v.x }; }
+function unit(v) { const l = Math.hypot(v.x, v.y) || 1; return { x: v.x / l, y: v.y / l }; }
+function cross(a, b) { return a.x * b.y - a.y * b.x; }
+function segCross(a, b, p, q) {
+  const r = { x: b.x - a.x, y: b.y - a.y }, s = { x: q.x - p.x, y: q.y - p.y };
+  const den = cross(r, s); if (Math.abs(den) < 1e-9) return false;
+  const ap = { x: p.x - a.x, y: p.y - a.y };
+  const t = cross(ap, s) / den, u = cross(ap, r) / den;
+  return t >= 0 && t <= 1 && u >= 0 && u <= 1;
+}
+function mulberry32(a) { return function () { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+
+// Optimist polar: fraction of max speed by true wind angle
+const POLAR = [[0, 0], [32, 0], [38, 0.3], [44, 0.7], [50, 0.78], [60, 0.87], [90, 1], [120, 0.97], [150, 0.87], [180, 0.8]];
+function polar(a) {
+  a = Math.abs(a);
+  for (let i = 1; i < POLAR.length; i++) if (a <= POLAR[i][0]) { const [a0, f0] = POLAR[i - 1], [a1, f1] = POLAR[i]; return f0 + (f1 - f0) * (a - a0) / (a1 - a0); }
+  return 0.8;
+}
+function hullSpeed(tws) { return 5.2 * Math.pow(clamp(tws / 11, 0, 1.3), 0.55) * KN; }
+
+const WIND_NAMES = ['Yıldız', 'Poyraz', 'Gündoğusu', 'Keşişleme', 'Kıble', 'Lodos', 'Günbatısı', 'Karayel'];
+const COMPASS = ['K', 'KD', 'D', 'GD', 'G', 'GB', 'B', 'KB'];
+function windName(d) { return WIND_NAMES[Math.round(norm360(d) / 45) % 8]; }
+function compassName(d) { return COMPASS[Math.round(norm360(d) / 45) % 8]; }
+
+function coursePoints(c) { return [...c.marks, c.start.p, c.start.c, c.finish.a, c.finish.b]; }
+function courseBounds(c, pad) {
+  const p = coursePoints(c); let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9;
+  for (const q of p) { x0 = Math.min(x0, q.x); y0 = Math.min(y0, q.y); x1 = Math.max(x1, q.x); y1 = Math.max(y1, q.y); }
+  return { x0: x0 - pad, y0: y0 - pad, x1: x1 + pad, y1: y1 + pad };
+}
+
+class Wind {
+  constructor(c) {
+    this.c = c; this.rng = mulberry32(c.seed | 0);
+    this.ph1 = this.rng() * 6.283; this.ph2 = this.rng() * 6.283;
+    this.bounds = courseBounds(c, 220); this.puffs = [];
+    const n = Math.round(c.gust * 1.4);
+    for (let i = 0; i < n; i++) { const p = this.newPuff(); p.age = this.rng() * p.life; this.puffs.push(p); }
+  }
+  baseDir(t) {
+    const c = this.c, P = Math.max(20, c.shiftPeriod);
+    return c.windFrom + c.shiftAmp * (0.65 * Math.sin(2 * Math.PI * t / P + this.ph1) + 0.35 * Math.sin(2 * Math.PI * t / (P * 0.43) + this.ph2));
+  }
+  newPuff() {
+    const r = this.rng, b = this.bounds, lull = r() < 0.3;
+    return { x: b.x0 + r() * (b.x1 - b.x0), y: b.y0 + r() * (b.y1 - b.y0), r: 26 + r() * 42, s: lull ? -(0.12 + r() * 0.14) : 0.15 + r() * 0.3, d: (r() - 0.5) * 12, age: 0, life: 50 + r() * 70 };
+  }
+  update(dt, t) {
+    const v = bvec(this.baseDir(t) + 180), sp = this.c.tws * KN * 0.45;
+    for (const p of this.puffs) {
+      p.x += v.x * sp * dt; p.y += v.y * sp * dt; p.age += dt;
+      if (p.age > p.life) Object.assign(p, this.newPuff());
+    }
+  }
+  fade(p) { return clamp(Math.min(p.age, p.life - p.age) / 8, 0, 1); }
+  at(x, y, t) {
+    let s = 0, d = 0;
+    for (const p of this.puffs) {
+      const dx = x - p.x, dy = y - p.y, rr = p.r * p.r, q = dx * dx + dy * dy;
+      if (q > rr * 5) continue;
+      const w = Math.exp(-q / rr) * this.fade(p); s += w * p.s; d += w * p.d;
+    }
+    return { dir: this.baseDir(t) + d, spd: this.c.tws * (1 + s) };
+  }
+}
+
+// ----- presets (relative to the wind) -----
+function makePreset(type, windFrom, L) {
+  const u = bvec(windFrom), r = rightOf(u);
+  const P = (a, b) => ({ x: Math.round(a * u.x + b * r.x), y: Math.round(a * u.y + b * r.y) });
+  let marks, route, start, finish;
+  if (type === 'wl') {
+    start = { p: P(0, -25), c: P(0, 65) };
+    marks = [P(L, 0), P(45, -45)]; route = [0, 1, 0];
+    finish = { a: P(L * 0.45, 25), b: P(L * 0.45, 85) };
+  } else if (type === 'tri') {
+    start = { p: P(0, -45), c: P(0, 45) };
+    marks = [P(L, 0), P(L * 0.5, -L * 0.5), P(L * 0.12, -L * 0.12)]; route = [0, 1, 2, 0];
+    finish = { a: P(L * 0.45, L * 0.12), b: P(L * 0.45, L * 0.42) };
+  } else {
+    start = { p: P(0, -45), c: P(0, 45) };
+    marks = [P(L, 0), P(L * 0.8, -L * 0.6), P(L * 0.15, -L * 0.6)]; route = [0, 1, 2];
+    finish = { a: P(L * 0.08, L * 0.3), b: P(L * 0.38, L * 0.3) };
+  }
+  return { marks: marks.map(m => ({ x: m.x, y: m.y, side: 1 })), route, start, finish };
+}
+
+function defaultCourse() {
+  const c = { v: 1, seed: (Math.random() * 1e9) | 0, windFrom: 45, tws: 10, shiftAmp: 8, shiftPeriod: 90, gust: 5, bots: 5, level: 1, countdown: 60, speed: 1.5, helpers: true, leg: 200, preset: 'trap' };
+  Object.assign(c, makePreset('trap', c.windFrom, c.leg)); c.aligned = c.windFrom;
+  return c;
+}
+
+// ----- share code -----
+function b64uEnc(s) { return btoa(unescape(encodeURIComponent(s))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); }
+function b64uDec(s) { s = s.replace(/-/g, '+').replace(/_/g, '/'); while (s.length % 4) s += '='; return decodeURIComponent(escape(atob(s))); }
+function encodeCourse(c) {
+  const r = Math.round;
+  const lines = [c.start.p, c.start.c, c.finish.a, c.finish.b].flatMap(p => [r(p.x), r(p.y)]);
+  return b64uEnc(JSON.stringify([1, c.seed, r(c.windFrom), r(c.tws), r(c.shiftAmp), r(c.shiftPeriod), r(c.gust), c.bots, c.level, c.countdown, r(c.speed * 10), c.helpers ? 1 : 0, c.route, lines, c.marks.map(m => [r(m.x), r(m.y), m.side])]));
+}
+function decodeCourse(code) {
+  try {
+    const a = JSON.parse(b64uDec(code.trim()));
+    if (!Array.isArray(a) || a[0] !== 1) return null;
+    const num = (v, lo, hi, d) => (typeof v === 'number' && isFinite(v)) ? clamp(v, lo, hi) : d;
+    const marks = (a[14] || []).slice(0, 12).map(m => ({ x: num(m[0], -5000, 5000, 0), y: num(m[1], -5000, 5000, 0), side: m[2] === -1 ? -1 : 1 }));
+    if (!marks.length) return null;
+    const route = (a[12] || []).filter(i => Number.isInteger(i) && i >= 0 && i < marks.length).slice(0, 20);
+    if (!route.length) return null;
+    const L = (a[13] || []).map(v => num(v, -5000, 5000, 0)); if (L.length !== 8) return null;
+    const c = {
+      v: 1, seed: num(a[1], -2e9, 2e9, 1) | 0, windFrom: num(a[2], 0, 360, 0), tws: num(a[3], 3, 20, 10), shiftAmp: num(a[4], 0, 30, 8), shiftPeriod: num(a[5], 20, 400, 90),
+      gust: num(a[6], 0, 10, 5), bots: num(a[7], 0, 9, 5) | 0, level: num(a[8], 0, 2, 1) | 0, countdown: num(a[9], 10, 300, 60), speed: num(a[10], 10, 30, 15) / 10, helpers: !!a[11],
+      route, marks, start: { p: { x: L[0], y: L[1] }, c: { x: L[2], y: L[3] } }, finish: { a: { x: L[4], y: L[5] }, b: { x: L[6], y: L[7] } }
+    };
+    c.aligned = c.windFrom; c.leg = 200; return c;
+  } catch (e) { return null; }
+}
+
+const BOT_NAMES = ['Deniz', 'Ada', 'Efe', 'Zeynep', 'Ege', 'Defne', 'Kaan', 'Elif', 'Mert', 'Nehir'];
+const HULLS = ['#ff6b1a', '#e0413b', '#2e9bd6', '#1fa37a', '#9b5de5', '#f15bb5', '#00a6a6', '#ef8354', '#6c8ead', '#c9a227'];
+const LEVELS = [
+  { upA: 48, hyst: 26, skill: 0.9, delay: [3, 9] },
+  { upA: 46, hyst: 18, skill: 0.95, delay: [1, 4] },
+  { upA: 45, hyst: 12, skill: 1.0, delay: [0, 1.5] }
+];
+
+class Race {
+  constructor(course, opts = {}) {
+    this.c = course; this.wind = new Wind(course); this.t = 0; this.gun = course.countdown; this.phase = 'pre';
+    this.events = []; this.finishOrder = []; this.boats = [];
+    this.L0 = course.start.p; this.L1 = course.start.c; this.sMid = mid(this.L0, this.L1);
+    this.route = course.route; this.marks = course.marks;
+    this.F0 = course.finish.a; this.F1 = course.finish.b; this.fMid = mid(this.F0, this.F1);
+    this.pts = [this.sMid, ...this.route.map(i => this.marks[i]), this.fMid];
+    this.legLen = []; for (let i = 0; i < this.pts.length - 1; i++) this.legLen.push(dist(this.pts[i], this.pts[i + 1]));
+    const first = this.pts[1];
+    this.dL = unit({ x: this.L1.x - this.L0.x, y: this.L1.y - this.L0.y });
+    let n = rightOf(this.dL);
+    if ((first.x - this.L0.x) * n.x + (first.y - this.L0.y) * n.y < 0) n = { x: -n.x, y: -n.y };
+    this.cN = n;
+    this.geom = this.route.map((mi, li) => {
+      const M = this.marks[mi], P = this.pts[li], d = unit({ x: M.x - P.x, y: M.y - P.y });
+      const rr = rightOf(d), rv = (M.side || 1) === 1 ? rr : { x: -rr.x, y: -rr.y };
+      return { M, d, rv };
+    });
+    const rng = mulberry32((course.seed ^ 0x5bd1e995) | 0); this.rng = rng;
+    const n0 = (opts.player ? 1 : 0) + course.bots, pk = opts.player ? Math.floor(n0 / 2) : -1;
+    const lineLen = dist(this.L0, this.L1), w0 = course.windFrom;
+    let bi = 0;
+    for (let k = 0; k < n0; k++) {
+      const isP = k === pk, frac = (k + 0.5) / n0;
+      const back = 40 + rng() * 25;
+      const x = this.L0.x + this.dL.x * lineLen * frac - this.cN.x * back, y = this.L0.y + this.dL.y * lineLen * frac - this.cN.y * back;
+      const hdg = norm360(w0 + (rng() < 0.5 ? 95 : -95));
+      const b = { id: k, x, y, px: x, py: y, hdg, spd: 1, rud: 0, auto: null, trail: [], trT: 0, leg: 0, stage: 0, started: false, ocs: false, fin: false, finT: 0, twa: 0, wd: w0, ws: course.tws, shadow: 1, isPlayer: isP };
+      if (isP) { b.name = opts.player; b.color = '#ffd23f'; b.skill = 1; b.sailNo = 'SEN'; }
+      else {
+        const L = LEVELS[course.level] || LEVELS[1];
+        b.name = BOT_NAMES[bi % BOT_NAMES.length]; b.color = HULLS[bi % HULLS.length]; b.sailNo = 'TUR ' + (100 + ((course.seed >>> 0) % 800) + bi * 37);
+        b.skill = L.skill * (0.985 + rng() * 0.03);
+        b.bot = { upA: L.upA, hyst: L.hyst, delay: L.delay[0] + rng() * (L.delay[1] - L.delay[0]), frac: clamp(frac * 0.7 + 0.12 + (rng() - 0.5) * 0.1, 0.12, 0.85), mode: 'approach', tack: 0, lastTack: -99 };
+        bi++;
+      }
+      this.boats.push(b);
+    }
+    this.player = this.boats.find(b => b.isPlayer) || null;
+    this.ranked = this.boats.slice();
+    this.totalLen = this.legLen.reduce((s, v) => s + v, 0);
+  }
+  emit(type, b, extra) { this.events.push(Object.assign({ type, b }, extra || {})); }
+  lineSide(p) { return (p.x - this.L0.x) * this.cN.x + (p.y - this.L0.y) * this.cN.y; }
+  target(b) {
+    if (!b.started) return this.sMid;
+    if (b.leg < this.route.length) return this.geom[b.leg].M;
+    return this.fMid;
+  }
+  remaining(b) {
+    if (b.fin) return 0;
+    if (!b.started) return dist(b, this.sMid) + this.totalLen + 1000;
+    let d = dist(b, this.pts[b.leg + 1]);
+    for (let i = b.leg + 1; i < this.legLen.length; i++) d += this.legLen[i];
+    return d;
+  }
+  startTurn(b) {
+    const twa = b.twa, s = twa >= 0 ? 1 : -1;
+    if (Math.abs(twa) < 90) b.auto = { dir: -s, rem: Math.abs(twa) + Math.max(Math.abs(twa), UP) };
+    else b.auto = { dir: s, rem: 2 * (180 - Math.abs(twa)) };
+  }
+  step(dt, inp) {
+    this.t += dt; const t = this.t;
+    this.wind.update(dt, t);
+    if (this.phase === 'pre' && t >= this.gun) {
+      this.phase = 'race'; this.emit('gun');
+      for (const b of this.boats) if (this.lineSide(b) > 0) { b.ocs = true; this.emit('ocs', b); }
+    }
+    for (const b of this.boats) {
+      if (b.fin && !b.isPlayer) { this.botAfterFinish(b); continue; }
+      if (b.isPlayer) {
+        if (b.fin) { b.rud = 0; continue; }
+        if (inp) {
+          if (inp.rud) { b.rud = inp.rud; b.auto = null; } else b.rud = 0;
+          if (inp.turn) { inp.turn = false; if (!b.auto) this.startTurn(b); }
+        }
+      } else this.botThink(b);
+    }
+    // shadows
+    for (const b of this.boats) {
+      let f = 1; const dw = bvec(b.wd + 180);
+      for (const o of this.boats) {
+        if (o === b) continue;
+        const dx = b.x - o.x, dy = b.y - o.y, along = dx * dw.x + dy * dw.y;
+        if (along <= 0 || along > 18) continue;
+        const lat = Math.abs(dx * dw.y - dy * dw.x);
+        if (lat < 2 + along * 0.25) f *= 1 - 0.16 * (1 - along / 18);
+      }
+      b.shadow = Math.max(0.75, f);
+    }
+    for (const b of this.boats) this.phys(b, dt);
+    this.collide();
+    for (const b of this.boats) this.progress(b);
+    this.ranked = this.boats.slice().sort((a, b) => {
+      if (a.fin && b.fin) return a.finT - b.finT;
+      if (a.fin) return -1; if (b.fin) return 1;
+      return this.remaining(a) - this.remaining(b);
+    });
+  }
+  phys(b, dt) {
+    const w = this.wind.at(b.x, b.y, this.t); b.wd = w.dir; b.ws = w.spd;
+    const twa = norm180(b.hdg - w.dir); b.twa = twa;
+    const rud = b.auto ? b.auto.dir : b.rud;
+    const turn = rud * (16 + 34 * clamp(b.spd / 1.8, 0, 1)) * dt;
+    b.hdg = norm360(b.hdg + turn);
+    if (b.auto) { b.auto.rem -= Math.abs(turn); if (b.auto.rem <= 0) b.auto = null; }
+    const tgt = b.fin ? polar(twa) * hullSpeed(w.spd) * 0.35 : polar(twa) * hullSpeed(w.spd) * b.skill * b.shadow;
+    const tau = tgt > b.spd ? 2.6 : 3.6;
+    b.spd += (tgt - b.spd) * (1 - Math.exp(-dt / tau));
+    b.spd *= 1 - 0.22 * Math.abs(rud) * dt;
+    const v = bvec(b.hdg);
+    b.px = b.x; b.py = b.y; b.x += v.x * b.spd * dt; b.y += v.y * b.spd * dt;
+    b.trT += dt; if (b.trT > 0.3) { b.trT = 0; b.trail.push({ x: b.x, y: b.y }); if (b.trail.length > 70) b.trail.shift(); }
+  }
+  collide() {
+    const B = this.boats;
+    for (let i = 0; i < B.length; i++) for (let j = i + 1; j < B.length; j++) {
+      const a = B[i], b = B[j], dx = b.x - a.x, dy = b.y - a.y, d = Math.hypot(dx, dy);
+      if (d < 3.2 && d > 1e-6) { const p = (3.2 - d) / 2, ux = dx / d, uy = dy / d; a.x -= ux * p; a.y -= uy * p; b.x += ux * p; b.y += uy * p; a.spd *= 0.995; b.spd *= 0.995; }
+    }
+    const obs = [...this.marks.map(m => ({ x: m.x, y: m.y, r: 3 })), { x: this.L0.x, y: this.L0.y, r: 2.5 }, { x: this.L1.x, y: this.L1.y, r: 4 }, { x: this.F0.x, y: this.F0.y, r: 2.5 }, { x: this.F1.x, y: this.F1.y, r: 2.5 }];
+    for (const b of B) for (const o of obs) {
+      const dx = b.x - o.x, dy = b.y - o.y, d = Math.hypot(dx, dy);
+      if (d < o.r && d > 1e-6) { b.x = o.x + dx / d * o.r; b.y = o.y + dy / d * o.r; b.spd *= 0.985; }
+    }
+  }
+  progress(b) {
+    if (b.fin || this.phase === 'pre') return;
+    const prev = { x: b.px, y: b.py };
+    if (!b.started) {
+      if (b.ocs) { if (this.lineSide(b) < 0) { b.ocs = false; this.emit('ocsClear', b); } return; }
+      if (segCross(this.L0, this.L1, prev, b) && this.lineSide(b) > 0) { b.started = true; b.startT = this.t - this.gun; this.emit('start', b); }
+      else if (this.lineSide(b) > 0.5) { b.ocs = true; this.emit('recross', b); }
+      return;
+    }
+    if (b.leg < this.route.length) {
+      const { M, d, rv } = this.geom[b.leg];
+      const a0 = (b.px - M.x) * d.x + (b.py - M.y) * d.y, a1 = (b.x - M.x) * d.x + (b.y - M.y) * d.y;
+      const c0 = (b.px - M.x) * rv.x + (b.py - M.y) * rv.y, c1 = (b.x - M.x) * rv.x + (b.y - M.y) * rv.y;
+      if (b.stage === 0) {
+        if (a0 < 0 && a1 >= 0) {
+          const cc = c0 + (c1 - c0) * (-a0) / (a1 - a0);
+          if (cc > 0 && cc < 400) b.stage = 1;
+          else if (cc <= 0 && cc > -40) this.emit('wrongSide', b, { mark: this.route[b.leg] });
+        }
+      } else if (c0 > 0 && c1 <= 0) {
+        const aa = a0 + (a1 - a0) * c0 / (c0 - c1);
+        if (aa >= -2) { b.stage = 0; b.leg++; this.emit('rounded', b, { mark: this.route[b.leg - 1] }); }
+      }
+    } else if (segCross(this.F0, this.F1, prev, b)) {
+      b.fin = true; b.finT = this.t - this.gun; this.finishOrder.push(b); this.emit('finish', b, { place: this.finishOrder.length });
+    }
+  }
+  steer(b, desired) { b.rud = clamp(norm180(desired - b.hdg) / 10, -1, 1); }
+  navigate(b, T) {
+    const B = b.bot, w = b.wd, brg = bearing(T.x - b.x, T.y - b.y), twaT = norm180(brg - w);
+    if (Math.abs(twaT) < B.upA + 3) {
+      let tack = B.tack || (norm180(b.hdg - w) >= 0 ? 1 : -1);
+      const eA = Math.abs(norm180(w + tack * B.upA - brg)), eB = Math.abs(norm180(w - tack * B.upA - brg));
+      if (this.t - B.lastTack > 6 && (eB < eA - B.hyst || eB < 3)) { tack = -tack; B.lastTack = this.t; }
+      B.tack = tack; this.steer(b, w + tack * B.upA);
+    } else { B.tack = twaT >= 0 ? 1 : -1; this.steer(b, brg); }
+  }
+  botAfterFinish(b) { b.rud = 0; }
+  avoid(b) {
+    const h = bvec(b.hdg); let bias = 0;
+    for (const o of this.boats) {
+      if (o === b || o.fin) continue;
+      const dx = o.x - b.x, dy = o.y - b.y, ahead = dx * h.x + dy * h.y;
+      if (ahead <= 0 || ahead > 9) continue;
+      const lat = dx * -h.y + dy * h.x; // >0: other is to the right
+      if (Math.abs(lat) < 4) bias += (lat > 0 ? -1 : 1) * (1 - ahead / 9);
+    }
+    if (bias) b.rud = clamp(b.rud + bias * 0.8, -1, 1);
+  }
+  botThink(b) {
+    const B = b.bot, w = b.wd;
+    if (!b.started) {
+      const lineLen = dist(this.L0, this.L1);
+      const Lp = { x: this.L0.x + this.dL.x * lineLen * B.frac, y: this.L0.y + this.dL.y * lineLen * B.frac };
+      if (b.ocs) { this.navigate(b, { x: Lp.x - this.cN.x * 14, y: Lp.y - this.cN.y * 14 }); return; }
+      if (this.phase === 'pre') {
+        const tg = this.gun - this.t, h = -this.lineSide(b), vt = 0.72 * hullSpeed(b.ws);
+        const spot = { x: Lp.x - this.cN.x * 12 + this.dL.x * 12, y: Lp.y - this.cN.y * 12 + this.dL.y * 12 };
+        const eta = Math.max(0, h) * 1.41 / vt + 2.6 * clamp(1 - b.spd / vt, 0, 1), want = tg + B.delay + 1;
+        if (B.mode === 'approach') { this.navigate(b, spot); if (dist(b, spot) < 8) B.mode = 'hold'; if (want < eta + 6) B.mode = 'go'; }
+        else if (B.mode === 'hold') { this.steer(b, w - 28); if (want <= eta + 1.5) B.mode = 'go'; }
+        if (B.mode === 'go') {
+          if (h < 3 && tg > 0.4) this.steer(b, w);
+          else if (eta < want - 1) this.steer(b, w - 33);
+          else this.steer(b, w - B.upA);
+        }
+      } else this.navigate(b, { x: Lp.x + this.cN.x * 12 + this.dL.x * 8, y: Lp.y + this.cN.y * 12 + this.dL.y * 8 });
+      return;
+    }
+    if (b.leg < this.route.length) {
+      const { M, d, rv } = this.geom[b.leg];
+      const T = b.stage === 0 ? { x: M.x + rv.x * 6 + d.x * 3, y: M.y + rv.y * 6 + d.y * 3 } : { x: M.x + d.x * 6 - rv.x * 8, y: M.y + d.y * 6 - rv.y * 8 };
+      this.navigate(b, T);
+    } else this.navigate(b, this.fMid);
+    this.avoid(b);
+  }
+}
+// ================= /SIM =================
+
+// ================= UI =================
+const $ = s => document.querySelector(s);
+const cv = $('#cv'), ctx = cv.getContext('2d');
+let W = 0, H = 0, DPR = 1, hudTop = 70;
+const store = {
+  get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } },
+  set(k, v) { try { localStorage.setItem(k, v); } catch (e) { } }
+};
+const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const S = {
+  mode: 'menu', course: null, race: null, attract: null, previewWind: null, previewT: 0,
+  cam: { x: 0, y: 0, s: 2 }, zoom: 1, paused: false, from: 'menu', clock: 0, resultsShown: false, finishedAt: 0,
+  input: { l: false, r: false, tl: false, tr: false, turn: false },
+  banner: { text: '', cls: '', until: 0 }, lastNoGo: 0, hudT: 0,
+  edit: { add: false, drag: null, pan: null, pointers: new Map(), pinch: null }
+};
+const FONT_D = '"Bricolage Grotesque", "Trebuchet MS", sans-serif';
+
+function fmt(t) { t = Math.max(0, t); const m = Math.floor(t / 60), s = Math.floor(t % 60); return m + ':' + String(s).padStart(2, '0'); }
+function sideWord(side) { return side === -1 ? 'sancakta' : 'iskelede'; }
+function toast(msg) { const el = $('#toast'); el.textContent = msg; el.hidden = false; clearTimeout(toast.t); toast.t = setTimeout(() => el.hidden = true, 2200); }
+function hash2(i, j) { let h = (i * 374761393 + j * 668265263) | 0; h = Math.imul(h ^ (h >>> 13), 1274126177); return (h ^ (h >>> 16)) >>> 0; }
+
+// ---------- viewport / camera ----------
+function viewRect() {
+  if (S.mode === 'editor') return W <= 760 ? { x: 0, y: 60, w: W, h: H * 0.5 - 60 } : { x: 0, y: 0, w: W - 360, h: H };
+  if (S.mode === 'lobby' || S.mode === 'menu') return W > 900 ? { x: W * 0.36, y: 0, w: W * 0.64, h: H } : { x: 0, y: 0, w: W, h: H * 0.5 };
+  return { x: 0, y: 0, w: W, h: H };
+}
+let VR = { x: 0, y: 0, w: 1, h: 1 };
+function w2s(x, y) { return [(x - S.cam.x) * S.cam.s + VR.x + VR.w / 2, (y - S.cam.y) * S.cam.s + VR.y + VR.h / 2]; }
+function s2w(sx, sy) { return { x: (sx - VR.x - VR.w / 2) / S.cam.s + S.cam.x, y: (sy - VR.y - VR.h / 2) / S.cam.s + S.cam.y }; }
+function fitCourse(pad = 45) {
+  if (!S.course) return;
+  VR = viewRect(); const b = courseBounds(S.course, pad);
+  S.cam.x = (b.x0 + b.x1) / 2; S.cam.y = (b.y0 + b.y1) / 2;
+  S.cam.s = Math.min(VR.w / (b.x1 - b.x0), VR.h / (b.y1 - b.y0));
+}
+function baseScale() { const m = Math.min(W, H); return clamp(m / (m < 600 ? 72 : 105), 3.2, 8.5); }
+function resize() {
+  DPR = Math.min(2, window.devicePixelRatio || 1); W = innerWidth; H = innerHeight;
+  cv.width = Math.round(W * DPR); cv.height = Math.round(H * DPR);
+  hudTop = ($('.hud-top').getBoundingClientRect().top || 10) + 64;
+  const mm = W < 600 ? 104 : 150;
+  $('.hud-side').style.top = (hudTop + mm + 12) + 'px';
+  if (S.mode === 'editor' || S.mode === 'lobby') fitCourse();
+}
+addEventListener('resize', resize);
+
+// ---------- drawing primitives ----------
+function drawWater(windDir) {
+  const g = ctx.createLinearGradient(0, 0, 0, H);
+  g.addColorStop(0, '#1f84ad'); g.addColorStop(1, '#176f96');
+  ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+  const sp = 24, D = S.clock * 1.4, dw = bvec(windDir + 180), pr = rightOf(dw);
+  const a = s2w(0, 0), b = s2w(W, H);
+  const x0 = a.x - dw.x * D, x1 = b.x - dw.x * D, y0 = a.y - dw.y * D, y1 = b.y - dw.y * D;
+  const i0 = Math.floor(Math.min(x0, x1) / sp) - 1, i1 = Math.ceil(Math.max(x0, x1) / sp) + 1;
+  const j0 = Math.floor(Math.min(y0, y1) / sp) - 1, j1 = Math.ceil(Math.max(y0, y1) / sp) + 1;
+  if ((i1 - i0) * (j1 - j0) > 3500) return;
+  ctx.strokeStyle = 'rgba(255,255,255,0.14)'; ctx.lineWidth = 1.2; ctx.beginPath();
+  for (let i = i0; i <= i1; i++) for (let j = j0; j <= j1; j++) {
+    const h = hash2(i, j), ox = (h % 997) / 997 * sp, oy = ((h >>> 10) % 991) / 991 * sp, L = 2.6 + ((h >>> 20) % 4) * 0.7;
+    const [sx, sy] = w2s(i * sp + ox + dw.x * D, j * sp + oy + dw.y * D);
+    const ex = pr.x * L * S.cam.s, ey = pr.y * L * S.cam.s;
+    ctx.moveTo(sx - ex, sy - ey); ctx.quadraticCurveTo(sx - dw.x * S.cam.s, sy - dw.y * S.cam.s, sx + ex, sy + ey);
+  }
+  ctx.stroke();
+}
+function drawPuffs(wind) {
+  for (const p of wind.puffs) {
+    const f = wind.fade(p); if (f <= 0) continue;
+    const [sx, sy] = w2s(p.x, p.y), R = p.r * 1.5 * S.cam.s;
+    if (sx < -R || sx > W + R || sy < -R || sy > H + R) continue;
+    const gust = p.s > 0, a = gust ? 0.32 * f * Math.min(1, p.s / 0.35) : 0.14 * f, col = gust ? '5,36,64' : '215,245,255';
+    const g = ctx.createRadialGradient(sx, sy, 0, sx, sy, R);
+    g.addColorStop(0, `rgba(${col},${a})`); g.addColorStop(0.5, `rgba(${col},${a * 0.6})`); g.addColorStop(1, `rgba(${col},0)`);
+    ctx.fillStyle = g; ctx.beginPath(); ctx.arc(sx, sy, R, 0, Math.PI * 2); ctx.fill();
+  }
+}
+function arrowHead(x, y, ang, size, color) {
+  ctx.save(); ctx.translate(x, y); ctx.rotate(ang); ctx.fillStyle = color; ctx.beginPath();
+  ctx.moveTo(size, 0); ctx.lineTo(-size * 0.7, size * 0.65); ctx.lineTo(-size * 0.7, -size * 0.65); ctx.closePath(); ctx.fill(); ctx.restore();
+}
+function label(text, x, y, color = '#fff', size = 13, weight = 800, align = 'center') {
+  ctx.font = `${weight} ${size}px ${FONT_D}`; ctx.textAlign = align; ctx.textBaseline = 'middle';
+  ctx.lineWidth = 3.5; ctx.strokeStyle = 'rgba(6,34,50,.75)'; ctx.lineJoin = 'round'; ctx.strokeText(text, x, y);
+  ctx.fillStyle = color; ctx.fillText(text, x, y);
+}
+function drawBuoy(p, color, r0 = 1.4) {
+  const [x, y] = w2s(p.x, p.y), r = Math.max(4, r0 * S.cam.s);
+  ctx.fillStyle = 'rgba(0,0,0,.18)'; ctx.beginPath(); ctx.arc(x + r * 0.3, y + r * 0.35, r, 0, 7); ctx.fill();
+  ctx.fillStyle = color; ctx.beginPath(); ctx.arc(x, y, r, 0, 7); ctx.fill();
+  ctx.strokeStyle = '#fff'; ctx.lineWidth = 1.5; ctx.stroke();
+}
+function drawCommittee(p, dirB) {
+  const [x, y] = w2s(p.x, p.y), s = Math.max(1.6, S.cam.s);
+  ctx.save(); ctx.translate(x, y); ctx.rotate(dirB * D2R);
+  ctx.fillStyle = 'rgba(0,0,0,.18)'; ctx.fillRect(-2 * s + 2, -4 * s + 3, 4 * s, 8 * s);
+  ctx.fillStyle = '#f4f7f8'; ctx.beginPath();
+  ctx.moveTo(0, -4.5 * s); ctx.quadraticCurveTo(2.2 * s, -2 * s, 2 * s, 3.5 * s); ctx.lineTo(-2 * s, 3.5 * s); ctx.quadraticCurveTo(-2.2 * s, -2 * s, 0, -4.5 * s); ctx.fill();
+  ctx.strokeStyle = '#0c2b3d'; ctx.lineWidth = 1.2; ctx.stroke();
+  ctx.fillStyle = '#0c2b3d'; ctx.fillRect(-1.1 * s, -0.5 * s, 2.2 * s, 2.2 * s);
+  ctx.restore();
+  ctx.fillStyle = '#ff6b1a'; ctx.fillRect(x + 3, y - 14 - 2 * s, 11, 8);
+  ctx.strokeStyle = '#fff'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(x + 3, y); ctx.lineTo(x + 3, y - 14 - 2 * s); ctx.stroke();
+}
+function drawLineSeg(a, b, color, dash, width) {
+  const [x0, y0] = w2s(a.x, a.y), [x1, y1] = w2s(b.x, b.y);
+  ctx.setLineDash(dash); ctx.strokeStyle = color; ctx.lineWidth = width; ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x1, y1); ctx.stroke(); ctx.setLineDash([]);
+}
+function drawChecker(a, b) {
+  const [x0, y0] = w2s(a.x, a.y), [x1, y1] = w2s(b.x, b.y), n = Math.max(4, Math.round(Math.hypot(x1 - x0, y1 - y0) / 9));
+  ctx.lineWidth = 3;
+  for (let i = 0; i < n; i++) {
+    ctx.strokeStyle = i % 2 ? 'rgba(255,255,255,.9)' : 'rgba(12,43,61,.85)';
+    ctx.beginPath(); ctx.moveTo(x0 + (x1 - x0) * i / n, y0 + (y1 - y0) * i / n); ctx.lineTo(x0 + (x1 - x0) * (i + 1) / n, y0 + (y1 - y0) * (i + 1) / n); ctx.stroke();
+  }
+}
+function drawRoundingArrow(x, y, R, side) {
+  const cw = side === -1, a0 = -0.35 * Math.PI, sweep = 1.35 * Math.PI, a1 = cw ? a0 + sweep : a0 - sweep;
+  ctx.strokeStyle = 'rgba(255,255,255,.9)'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(x, y, R, a0, a1, !cw); ctx.stroke();
+  const tx = cw ? -Math.sin(a1) : Math.sin(a1), ty = cw ? Math.cos(a1) : -Math.cos(a1);
+  arrowHead(x + Math.cos(a1) * R, y + Math.sin(a1) * R, Math.atan2(ty, tx), 6, 'rgba(255,255,255,.95)');
+}
+function drawMark(m, i, highlight, showArrow) {
+  const [x, y] = w2s(m.x, m.y), r = clamp(2.2 * S.cam.s, 9, 17);
+  if (highlight) {
+    const pulse = reduceMotion ? 0 : Math.sin(S.clock * 5) * 3;
+    ctx.strokeStyle = '#ffd23f'; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(x, y, r + 7 + pulse, 0, 7); ctx.stroke();
+  }
+  if (showArrow) drawRoundingArrow(x, y, r + 14, m.side);
+  ctx.fillStyle = 'rgba(0,0,0,.2)'; ctx.beginPath(); ctx.arc(x + 2, y + 3, r, 0, 7); ctx.fill();
+  ctx.fillStyle = '#ff6b1a'; ctx.beginPath(); ctx.arc(x, y, r, 0, 7); ctx.fill();
+  ctx.strokeStyle = '#fff'; ctx.lineWidth = 2; ctx.stroke();
+  ctx.font = `800 ${Math.round(r * 1.15)}px ${FONT_D}`; ctx.fillStyle = '#fff'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  ctx.fillText(String(i + 1), x, y + 1);
+}
+function drawCourse(c, o) {
+  const sMid = mid(c.start.p, c.start.c), fMid = mid(c.finish.a, c.finish.b);
+  const pts = [sMid, ...c.route.map(i => c.marks[i]).filter(Boolean), fMid];
+  if (o.editor) {
+    ctx.setLineDash([6, 6]); ctx.strokeStyle = 'rgba(255,255,255,.5)'; ctx.lineWidth = 1.5; ctx.beginPath();
+    pts.forEach((p, i) => { const [x, y] = w2s(p.x, p.y); i ? ctx.lineTo(x, y) : ctx.moveTo(x, y); }); ctx.stroke(); ctx.setLineDash([]);
+    for (let i = 0; i < pts.length - 1; i++) {
+      const a = pts[i], b = pts[i + 1], [x0, y0] = w2s(a.x, a.y), [x1, y1] = w2s(b.x, b.y);
+      const ang = Math.atan2(y1 - y0, x1 - x0), mx = x0 + (x1 - x0) * 0.5, my = y0 + (y1 - y0) * 0.5;
+      if (Math.hypot(x1 - x0, y1 - y0) < 50) continue;
+      arrowHead(mx, my, ang, 7, 'rgba(255,255,255,.8)');
+      const nx = -Math.sin(ang) * 14, ny = Math.cos(ang) * 14;
+      label(Math.round(dist(a, b)) + ' m', mx + nx, my + ny, 'rgba(255,255,255,.9)', 12, 600);
+    }
+  }
+  drawLineSeg(c.start.p, c.start.c, 'rgba(255,255,255,.85)', [9, 7], 2);
+  drawChecker(c.finish.a, c.finish.b);
+  const lineB = bearing(c.start.c.x - c.start.p.x, c.start.c.y - c.start.p.y);
+  drawBuoy(c.start.p, '#ff6b1a'); drawCommittee(c.start.c, lineB + 90);
+  drawBuoy(c.finish.a, '#2f6fd8'); drawBuoy(c.finish.b, '#2f6fd8');
+  const [sx, sy] = w2s(c.start.c.x, c.start.c.y); label('Start', sx + 26, sy + 14, '#fff', 12, 700, 'left');
+  const [fx, fy] = w2s(c.finish.b.x, c.finish.b.y); label('Bitiş', fx + 12, fy + 12, '#fff', 12, 700, 'left');
+  c.marks.forEach((m, i) => drawMark(m, i, o.next === i, o.editor || o.next === i));
+}
+function drawBoat(b, me) {
+  const [sx, sy] = w2s(b.x, b.y), s = S.cam.s * VIS, L = 2.31 * s, Wd = 1.13 * s;
+  if (sx < -60 || sx > W + 60 || sy < -60 || sy > H + 60) return;
+  ctx.save(); ctx.translate(sx, sy); ctx.rotate(b.hdg * D2R);
+  ctx.fillStyle = 'rgba(0,20,35,.22)'; ctx.beginPath(); ctx.ellipse(2, 3, Wd * 0.55, L * 0.52, 0, 0, 7); ctx.fill();
+  ctx.beginPath();
+  ctx.moveTo(-0.3 * Wd, -L / 2); ctx.lineTo(0.3 * Wd, -L / 2);
+  ctx.quadraticCurveTo(0.5 * Wd, -L * 0.25, 0.5 * Wd, 0); ctx.lineTo(0.46 * Wd, L / 2); ctx.lineTo(-0.46 * Wd, L / 2);
+  ctx.lineTo(-0.5 * Wd, 0); ctx.quadraticCurveTo(-0.5 * Wd, -L * 0.25, -0.3 * Wd, -L / 2); ctx.closePath();
+  ctx.fillStyle = b.color; ctx.fill(); ctx.strokeStyle = me ? '#0c2b3d' : 'rgba(12,43,61,.7)'; ctx.lineWidth = me ? 2 : 1.2; ctx.stroke();
+  ctx.fillStyle = 'rgba(255,255,255,.35)'; ctx.fillRect(-0.34 * Wd, -L * 0.18, 0.68 * Wd, L * 0.6);
+  const twa = b.twa, side = twa >= 0 ? 1 : -1, sa = clamp((Math.abs(twa) - 10) * 0.55, 4, 86) * D2R;
+  const mx = 0, my = -L * 0.24, bl = L * 0.95, ex = mx + side * Math.sin(sa) * bl, ey = my + Math.cos(sa) * bl;
+  const luff = Math.abs(twa) < UP - 8;
+  const depth = luff ? Math.sin(S.clock * 26 + b.id) * 0.18 * bl : 0.3 * bl;
+  const px = (mx + ex) / 2 + side * Math.cos(sa) * depth * (luff ? side : 1), py = (my + ey) / 2 - Math.sin(sa) * depth * (luff ? side : 1);
+  ctx.beginPath(); ctx.moveTo(mx, my); ctx.quadraticCurveTo(px, py, ex, ey); ctx.closePath();
+  ctx.fillStyle = 'rgba(250,253,255,.95)'; ctx.fill(); ctx.strokeStyle = 'rgba(12,43,61,.45)'; ctx.lineWidth = 1; ctx.stroke();
+  ctx.strokeStyle = '#3b4a55'; ctx.lineWidth = Math.max(1.2, s * 0.09); ctx.beginPath(); ctx.moveTo(mx, my); ctx.lineTo(ex, ey); ctx.stroke();
+  const hx = -side * 0.32 * Wd, hy = L * 0.14, hr = Math.max(2.5, Wd * 0.2);
+  ctx.fillStyle = '#ff5a36'; ctx.beginPath(); ctx.arc(hx, hy, hr * 1.25, 0, 7); ctx.fill();
+  ctx.fillStyle = '#123b52'; ctx.beginPath(); ctx.arc(hx, hy, hr * 0.8, 0, 7); ctx.fill();
+  ctx.restore();
+  if (me) label(b.name, sx, sy - L * 0.75 - 10, '#ffd23f', 14);
+  else if (S.cam.s > 2.5) label(b.name, sx, sy - L * 0.7 - 8, 'rgba(255,255,255,.9)', 11, 700);
+}
+function drawTrail(b, me) {
+  if (b.trail.length < 2) return;
+  ctx.lineWidth = me ? 2 : 1.3; ctx.lineCap = 'round';
+  for (let i = 1; i < b.trail.length; i++) {
+    const a = b.trail[i - 1], c = b.trail[i], [x0, y0] = w2s(a.x, a.y), [x1, y1] = w2s(c.x, c.y);
+    ctx.strokeStyle = `rgba(255,255,255,${(i / b.trail.length) * (me ? 0.5 : 0.3)})`;
+    ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x1, y1); ctx.stroke();
+  }
+  const last = b.trail[b.trail.length - 1], [x0, y0] = w2s(last.x, last.y), [x1, y1] = w2s(b.x, b.y);
+  ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x1, y1); ctx.stroke();
+}
+function drawWindBadge(dir, tws) {
+  const r = 38, x = VR.x + VR.w - r - 18, y = VR.y + VR.h - r - 40;
+  ctx.fillStyle = 'rgba(8,36,52,.8)'; ctx.beginPath(); ctx.arc(x, y, r, 0, 7); ctx.fill();
+  const v = bvec(dir), t0x = x + v.x * (r - 8), t0y = y + v.y * (r - 8), hx = x - v.x * (r - 12), hy = y - v.y * (r - 12);
+  ctx.strokeStyle = '#fff'; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(t0x, t0y); ctx.lineTo(hx, hy); ctx.stroke();
+  arrowHead(hx, hy, Math.atan2(hy - t0y, hx - t0x), 9, '#fff');
+  label('K', x, y - r + 9, 'rgba(255,255,255,.7)', 10, 700);
+  label(`${windName(dir)}, ${Math.round(tws)} kn`, x, y + r + 14, '#fff', 13, 800);
+}
+function drawDial(P, race) {
+  const coarse = document.body.classList.contains('coarse');
+  const R = coarse ? 44 : 54, cx = 16 + R + 6, cy = H - (coarse ? 128 : 48) - R;
+  ctx.fillStyle = 'rgba(8,36,52,.8)'; ctx.beginPath(); ctx.arc(cx, cy, R + 6, 0, 7); ctx.fill();
+  const wd = P.wd, ang = d => (d - 90) * D2R;
+  const inNoGo = Math.abs(P.twa) < UP - 3;
+  ctx.fillStyle = inNoGo ? 'rgba(217,52,46,.8)' : 'rgba(217,52,46,.42)';
+  ctx.beginPath(); ctx.moveTo(cx, cy); ctx.arc(cx, cy, R, ang(wd - UP), ang(wd + UP)); ctx.closePath(); ctx.fill();
+  ctx.strokeStyle = 'rgba(255,255,255,.25)'; ctx.lineWidth = 1; ctx.beginPath(); ctx.arc(cx, cy, R, 0, 7); ctx.stroke();
+  label('K', cx, cy - R + 9, 'rgba(255,255,255,.75)', 10, 700);
+  const v = bvec(wd), ax = cx + v.x * (R + 2), ay = cy + v.y * (R + 2), bx = cx + v.x * (R * 0.45), by = cy + v.y * (R * 0.45);
+  ctx.strokeStyle = '#fff'; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.moveTo(ax, ay); ctx.lineTo(bx, by); ctx.stroke();
+  arrowHead(bx, by, Math.atan2(by - ay, bx - ax), 7, '#fff');
+  const h = bvec(P.hdg);
+  ctx.strokeStyle = '#ffd23f'; ctx.lineWidth = 3.5; ctx.beginPath(); ctx.moveTo(cx - h.x * 8, cy - h.y * 8); ctx.lineTo(cx + h.x * (R - 6), cy + h.y * (R - 6)); ctx.stroke();
+  ctx.fillStyle = '#ffd23f'; ctx.beginPath(); ctx.arc(cx, cy, 4, 0, 7); ctx.fill();
+  const a = Math.abs(P.twa);
+  const mode = a < UP - 3 ? 'Ölü bölge' : a < 62 ? 'Orsa' : a < 110 ? 'Apaz' : a < 152 ? 'Geniş apaz' : 'Pupa';
+  const tx = cx + R + 16;
+  label((P.spd / KN).toFixed(1) + ' kn', tx, cy - 14, '#fff', 24, 800, 'left');
+  label(mode, tx, cy + 10, inNoGo ? '#ff8f7a' : '#ffd23f', 15, 800, 'left');
+  label(`Rüzgâr ${Math.round(P.ws)} kn, ${windName(wd)}`, tx, cy + 30, 'rgba(255,255,255,.85)', 12, 600, 'left');
+}
+function drawMinimap(race) {
+  const size = W < 600 ? 104 : 150, x0 = W - 10 - size, y0 = hudTop;
+  ctx.fillStyle = 'rgba(8,36,52,.65)'; ctx.beginPath(); if (ctx.roundRect) ctx.roundRect(x0, y0, size, size, 12); else ctx.rect(x0, y0, size, size); ctx.fill();
+  const c = race.c, b = courseBounds(c, 30), k = Math.min((size - 14) / (b.x1 - b.x0), (size - 14) / (b.y1 - b.y0));
+  const ox = x0 + size / 2 - (b.x0 + b.x1) / 2 * k, oy = y0 + size / 2 - (b.y0 + b.y1) / 2 * k, M = p => [ox + p.x * k, oy + p.y * k];
+  ctx.strokeStyle = 'rgba(255,255,255,.8)'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(...M(c.start.p)); ctx.lineTo(...M(c.start.c)); ctx.stroke();
+  ctx.strokeStyle = '#8fb8ff'; ctx.beginPath(); ctx.moveTo(...M(c.finish.a)); ctx.lineTo(...M(c.finish.b)); ctx.stroke();
+  const P = race.player, nextM = P && P.started && P.leg < race.route.length ? race.route[P.leg] : -1;
+  c.marks.forEach((m, i) => { const [x, y] = M(m); ctx.fillStyle = i === nextM ? '#ffd23f' : '#ff6b1a'; ctx.beginPath(); ctx.arc(x, y, i === nextM ? 4.5 : 3.5, 0, 7); ctx.fill(); });
+  const Mc = p => { const [x, y] = M(p); return [clamp(x, x0 + 5, x0 + size - 5), clamp(y, y0 + 5, y0 + size - 5)]; };
+  for (const bt of race.boats) {
+    if (bt === P) continue; const [x, y] = Mc(bt); ctx.fillStyle = bt.color; ctx.beginPath(); ctx.arc(x, y, 2.4, 0, 7); ctx.fill();
+  }
+  if (P) { const [x, y] = Mc(P); ctx.fillStyle = '#ffd23f'; ctx.strokeStyle = '#0c2b3d'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.arc(x, y, 4, 0, 7); ctx.fill(); ctx.stroke(); }
+}
+function drawOffscreen(T, text) {
+  const [sx, sy] = w2s(T.x, T.y), m = 46;
+  if (sx > m && sx < W - m && sy > hudTop && sy < H - m) return;
+  const cx = W / 2, cy = H / 2, ang = Math.atan2(sy - cy, sx - cx), hw = W / 2 - m, hh = H / 2 - m - 20;
+  const k = Math.min(hw / Math.max(1e-6, Math.abs(Math.cos(ang))), hh / Math.max(1e-6, Math.abs(Math.sin(ang))));
+  const x = cx + Math.cos(ang) * k, y = cy + Math.sin(ang) * k;
+  arrowHead(x + Math.cos(ang) * 24, y + Math.sin(ang) * 24, ang, 10, '#ffd23f');
+  ctx.fillStyle = '#ffd23f'; ctx.beginPath(); ctx.arc(x, y, 17, 0, 7); ctx.fill();
+  ctx.font = `800 14px ${FONT_D}`; ctx.fillStyle = '#0c2b3d'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(text, x, y + 1);
+}
+function drawHelpers(race, P) {
+  const T = race.target(P);
+  if (!race.c.helpers) return;
+  const [bx, by] = w2s(P.x, P.y), [tx, ty] = w2s(T.x, T.y);
+  ctx.setLineDash([4, 8]); ctx.strokeStyle = 'rgba(255,255,255,.35)'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(bx, by); ctx.lineTo(tx, ty); ctx.stroke(); ctx.setLineDash([]);
+  if (P.started && P.leg < race.route.length) {
+    const g = race.geom[P.leg], legB = bearing(g.d.x, g.d.y);
+    if (Math.abs(norm180(legB - P.wd)) < 65) {
+      for (const sgn of [1, -1]) {
+        const v = bvec(P.wd + 180 + sgn * UP), e = { x: g.M.x + v.x * 400, y: g.M.y + v.y * 400 };
+        drawLineSeg(g.M, e, 'rgba(255,210,63,.7)', [10, 8], 1.8);
+      }
+    }
+  }
+}
+
+// ---------- main draw ----------
+function draw() {
+  ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+  VR = viewRect();
+  let race = null, wind = null, t = 0;
+  if (S.mode === 'menu' && S.attract) { race = S.attract; wind = race.wind; t = race.t; }
+  else if (S.mode === 'race' && S.race) { race = S.race; wind = race.wind; t = race.t; }
+  else if ((S.mode === 'editor' || S.mode === 'lobby') && S.previewWind) { wind = S.previewWind; t = S.previewT; }
+  drawWater(wind ? wind.baseDir(t) : 45);
+  if (wind) drawPuffs(wind);
+  if (race) {
+    const P = race.player, next = P && P.started && P.leg < race.route.length ? race.route[P.leg] : -1;
+    drawCourse(race.c, { next });
+    if (P && !P.fin) drawHelpers(race, P);
+    for (const b of race.boats) drawTrail(b, b === P);
+    for (const b of race.boats) if (b !== P) drawBoat(b, false);
+    if (P) {
+      drawBoat(P, true);
+      if (!P.fin) { const T = race.target(P); drawOffscreen(T, next >= 0 ? String(next + 1) : (P.started ? 'B' : 'S')); }
+      drawDial(P, race); drawMinimap(race);
+    }
+  } else if (S.course && (S.mode === 'editor' || S.mode === 'lobby')) {
+    drawCourse(S.course, { editor: true, next: -1 });
+    drawWindBadge(wind ? wind.baseDir(t) : S.course.windFrom, S.course.tws);
+  }
+}
+
+// ---------- simulation ticking ----------
+function stepSim(r, dt, inp) {
+  r.acc = (r.acc || 0) + dt; let n = 0;
+  while (r.acc >= 1 / 60 && n < 14) { r.step(1 / 60, inp); r.acc -= 1 / 60; n++; if (inp) inp.turn = false; }
+  if (n >= 14) r.acc = 0;
+}
+function newAttract() {
+  const c = defaultCourse(); c.windFrom = 225; c.bots = 8; c.level = 2; c.gust = 6; c.countdown = 12;
+  Object.assign(c, makePreset('trap', c.windFrom, 180));
+  S.attract = new Race(c, {});
+  const b = S.attract.boats[0]; S.cam.x = b.x; S.cam.y = b.y;
+}
+function tick(dt) {
+  S.clock += dt;
+  if (S.mode === 'menu') {
+    if (!S.attract) newAttract();
+    const r = S.attract; stepSim(r, dt * 2.5, null);
+    if (r.boats.every(b => b.fin) || r.t > 700) newAttract();
+    const lead = S.attract.ranked[0], k = 1 - Math.exp(-dt * 1.2);
+    S.cam.x += (lead.x - S.cam.x) * k; S.cam.y += (lead.y - S.cam.y) * k; S.cam.s = clamp(Math.min(W, H) / 150, 2.4, 6);
+  } else if ((S.mode === 'editor' || S.mode === 'lobby') && S.previewWind) {
+    S.previewT += dt; S.previewWind.update(dt, S.previewT);
+  } else if (S.mode === 'race' && S.race) raceTick(dt);
+}
+function raceTick(dt) {
+  const r = S.race, P = r.player, I = S.input;
+  if (!S.paused && !r.done) {
+    const inp = { rud: ((I.l || I.tl) ? -1 : 0) + ((I.r || I.tr) ? 1 : 0), turn: I.turn };
+    I.turn = false;
+    stepSim(r, dt * r.c.speed, inp);
+    if (r.boats.every(b => b.fin) || (P.fin && r.t - r.gun - P.finT > 240) || r.t - r.gun > 1800) r.done = true;
+  }
+  for (const e of r.events) {
+    if (e.type === 'gun') { if (!P.ocs) banner('Start!', 'good', 1.6); continue; }
+    if (e.b !== P) continue;
+    if (e.type === 'ocsClear') banner('Tamam. Şimdi start hattını geç.', '', 2.2);
+    else if (e.type === 'start') banner('Start aldın, iyi yarışlar!', 'good', 2);
+    else if (e.type === 'rounded') banner(`${e.mark + 1} numara tamam`, 'good', 1.6);
+    else if (e.type === 'wrongSide') banner(`Yanlış taraf! ${e.mark + 1} numarayı ${sideWord(r.marks[e.mark].side)} bırakmalısın.`, 'bad', 3.2);
+    else if (e.type === 'finish') { S.finishedAt = r.t; banner(`Bitiş! ${e.place}. oldun`, 'good', 2.5); setTimeout(showResults, 1800); }
+  }
+  r.events.length = 0;
+  const now = performance.now();
+  if (!P.fin && !S.paused && Math.abs(P.twa) < UP - 10 && P.spd < 0.7 && !P.auto && now - S.lastNoGo > 7000 && r.t > 3) {
+    S.lastNoGo = now; banner('Rüzgârın içinde kaldın. Dümeni bir yana kır, yelken dolsun.', '', 2.6);
+  }
+  let sticky = null;
+  if (S.paused) sticky = { text: 'Duraklatıldı. Devam için P ya da II', cls: '' };
+  else if (r.phase === 'race' && P.ocs) sticky = { text: 'Erken çıkış! Start hattının altına dön, sonra yeniden geç.', cls: 'bad' };
+  else if (r.phase === 'pre' && r.lineSide(P) > 0) sticky = { text: 'Hattın üstündesin! Sayım bitmeden altına dön.', cls: '' };
+  renderBanner(sticky);
+  const look = bvec(P.hdg), k = 1 - Math.exp(-dt * 3);
+  S.cam.x += (P.x + look.x * 10 - S.cam.x) * k; S.cam.y += (P.y + look.y * 10 - S.cam.y) * k;
+  S.cam.s = baseScale() * S.zoom;
+  S.hudT -= dt; if (S.hudT <= 0) { S.hudT = 0.12; updateHud(); if (S.resultsShown) updateResults(); }
+}
+function banner(text, cls = '', secs = 2.5) { S.banner = { text, cls, until: performance.now() + secs * 1000 }; }
+function renderBanner(sticky) {
+  const el = $('#banner'); let { text, cls, until } = S.banner;
+  if (sticky) { text = sticky.text; cls = sticky.cls; } else if (performance.now() > until) text = '';
+  if (!text || S.resultsShown) { el.hidden = true; return; }
+  if (el.textContent !== text) el.textContent = text;
+  el.className = cls; el.hidden = false;
+}
+function updateHud() {
+  const r = S.race, P = r.player;
+  const tEl = $('#hTime'), nEl = $('#hNext'), pEl = $('#hPos');
+  if (r.phase === 'pre') tEl.innerHTML = `<small>Start'a</small><b>${fmt(Math.ceil(r.gun - r.t))}</b>`;
+  else tEl.innerHTML = `<small>Süre</small><b>${fmt(P.fin ? P.finT : r.t - r.gun)}</b>`;
+  let next;
+  if (P.fin) next = '<small>Yarış</small><b>Bitirdin</b>';
+  else if (!P.started) next = P.ocs ? '<small>Önce</small><b>Hattın altına dön</b>' : `<small>Hedef, ${Math.round(dist(P, r.sMid))} m</small><b>Start hattını geç</b>`;
+  else if (P.leg < r.route.length) { const mi = r.route[P.leg]; next = `<small>Sonraki şamandıra, ${Math.round(dist(P, r.marks[mi]))} m</small><b>${mi + 1} numara, ${sideWord(r.marks[mi].side)} bırak</b>`; }
+  else next = `<small>Son ayak, ${Math.round(dist(P, r.fMid))} m</small><b>Bitiş çizgisi</b>`;
+  nEl.innerHTML = next;
+  pEl.innerHTML = `<small>Sıra</small><b>${r.ranked.indexOf(P) + 1}/${r.boats.length}</b>`;
+  $('#tTurn').textContent = Math.abs(P.twa) < 90 ? 'Tiramola' : 'Kavança';
+}
+function showResults() { if (S.mode !== 'race') return; S.resultsShown = true; $('#results').hidden = false; updateResults(); $('#rAgain').focus(); }
+function updateResults() {
+  const r = S.race, P = r.player, place = r.finishOrder.indexOf(P) + 1, win = r.finishOrder[0];
+  $('#rTitle').textContent = place === 1 ? 'Birinci geldin!' : `${place}. oldun`;
+  $('#rSub').textContent = `${fmt(P.finT)} sürede bitirdin` + (place > 1 ? `, birinciden ${fmt(P.finT - win.finT)} geride.` : '.');
+  const rows = r.ranked.map((b, i) => {
+    const time = b.fin ? fmt(b.finT) : (r.done ? 'bitiremedi' : 'yarışıyor'), gap = b.fin && win ? (b === win ? '' : '+' + fmt(b.finT - win.finT)) : '';
+    const tr = document.createElement('tr'); if (b === P) tr.className = 'me';
+    const tds = [String(i + 1), null, time, gap].map(() => document.createElement('td'));
+    tds[0].textContent = b.fin ? String(i + 1) : '';
+    const sw = document.createElement('span'); sw.className = 'sw'; sw.style.background = b.color;
+    tds[1].append(sw, document.createTextNode(b.name + (b === P ? ' (sen)' : '')));
+    tds[2].textContent = time; tds[3].textContent = gap;
+    tr.append(...tds); return tr;
+  });
+  $('#rBody').replaceChildren(...rows);
+}
+
+// ---------- screens ----------
+function show(mode) {
+  S.mode = mode;
+  for (const id of ['menu', 'editor', 'lobby', 'hud', 'results']) $('#' + id).hidden = true;
+  if (mode === 'menu') $('#menu').hidden = false;
+  if (mode === 'editor') { $('#editor').hidden = false; fitCourse(); }
+  if (mode === 'lobby') { $('#lobby').hidden = false; fitCourse(); }
+  if (mode === 'race') { $('#hud').hidden = false; $('#results').hidden = !S.resultsShown; }
+}
+function rebuildPreviewWind() { S.previewWind = new Wind(S.course); S.previewT = 0; }
+function openEditor() {
+  if (!S.coachCourse) { const saved = store.get('opti.coach'); S.coachCourse = (saved && decodeCourse(saved)) || defaultCourse(); }
+  S.course = S.coachCourse; rebuildPreviewWind(); show('editor'); refreshEditor();
+}
+function openLobby(from) {
+  S.lobbyFrom = from; rebuildPreviewWind();
+  const c = S.course, lv = ['kolay', 'orta', 'zor'][c.level];
+  const facts = [
+    ['Rüzgâr', `${Math.round(c.tws)} kn ${windName(c.windFrom)} (${compassName(c.windFrom)})`],
+    ['Salınım', c.shiftAmp ? `±${Math.round(c.shiftAmp)}°, ${Math.round(c.shiftPeriod)} sn` : 'yok'],
+    ['Rota', 'Start, ' + c.route.map(i => i + 1).join(', ') + ', Bitiş'],
+    ['Rakipler', c.bots ? `${c.bots} sanal yelkenci (${lv})` : 'yok, tek başına'],
+    ['Start', `${fmt(c.countdown)} geri sayım`]
+  ];
+  $('#facts').replaceChildren(...facts.flatMap(([k, v]) => { const dt = document.createElement('dt'), dd = document.createElement('dd'); dt.textContent = k; dd.textContent = v; return [dt, dd]; }));
+  $('#iName').value = store.get('opti.name') || '';
+  show('lobby');
+}
+function startRace(asCoach) {
+  let name = asCoach ? 'Antrenör' : ($('#iName').value.trim() || 'Sen');
+  if (!asCoach) store.set('opti.name', name);
+  S.race = new Race(S.course, { player: name.slice(0, 14) });
+  S.from = asCoach ? 'editor' : 'lobby'; S.zoom = 1; S.paused = false; S.resultsShown = false; S.finishedAt = 0;
+  S.banner = { text: '', cls: '', until: 0 };
+  const P = S.race.player; S.cam.x = P.x; S.cam.y = P.y; S.cam.s = baseScale();
+  show('race'); banner('Geri sayım başladı. Start hattının altında kal.', '', 3);
+  updateHud(); if (document.activeElement) document.activeElement.blur();
+}
+function leaveRace() {
+  S.race = null; S.resultsShown = false; $('#results').hidden = true;
+  if (S.from === 'editor') openEditor(); else openLobby(S.lobbyFrom || 'quick');
+}
+function togglePause() { if (S.mode !== 'race' || S.resultsShown) return; S.paused = !S.paused; $('#bPause').textContent = S.paused ? '▶' : 'II'; }
+
+// ---------- editor ----------
+const ed = {};
+function saveCoach() { clearTimeout(ed.t); ed.t = setTimeout(() => store.set('opti.coach', encodeCourse(S.coachCourse)), 400); }
+function routeError(c) {
+  if (!c.marks.length) return 'En az bir şamandıra ekle.';
+  if (!c.route.length) return 'Rotaya en az bir şamandıra yaz.';
+  for (let i = 1; i < c.route.length; i++) if (c.route[i] === c.route[i - 1]) return 'Aynı şamandıra art arda gelemez.';
+  if (dist(c.start.p, c.start.c) < 20) return 'Start hattı çok kısa, uçları biraz aç.';
+  if (dist(c.finish.a, c.finish.b) < 10) return 'Bitiş hattı çok kısa.';
+  return '';
+}
+function refreshEditor() {
+  const c = S.course;
+  const set = (id, v) => { $(id).value = v; };
+  set('#iLeg', c.leg || 200); set('#iDir', Math.round(c.windFrom / 5) * 5 % 360); set('#iTws', c.tws); set('#iShift', c.shiftAmp); set('#iPer', c.shiftPeriod);
+  set('#iGust', c.gust); set('#iBots', c.bots); set('#iLevel', c.level); set('#iCount', c.countdown); set('#iSpeed', c.speed); $('#iHelp').checked = c.helpers;
+  $('#iRoute').value = c.route.map(i => i + 1).join(', ');
+  updateOutputs(); renderMarkList(); updateRouteHint();
+  $('#bAlign').hidden = Math.abs(norm180(c.windFrom - c.aligned)) < 1;
+  for (const b of $('#presets').children) b.setAttribute('aria-pressed', String(b.dataset.p === c.preset));
+}
+function updateOutputs() {
+  const c = S.course;
+  $('#oLeg').textContent = (c.leg || 200) + ' m';
+  $('#oDir').textContent = `${Math.round(c.windFrom)}°, ${windName(c.windFrom)}`;
+  $('#oTws').textContent = c.tws + ' kn';
+  $('#oShift').textContent = '±' + c.shiftAmp + '°';
+  $('#oPer').textContent = c.shiftPeriod + ' sn';
+  $('#oGust').textContent = c.gust === 0 ? 'yok' : c.gust + '/10';
+  $('#oBots').textContent = c.bots;
+}
+function renderMarkList() {
+  const c = S.course;
+  const items = c.marks.map((m, i) => {
+    const li = document.createElement('li');
+    const n = document.createElement('span'); n.className = 'num'; n.textContent = i + 1;
+    const sel = document.createElement('select'); sel.setAttribute('aria-label', `${i + 1} numaranın dönüş tarafı`);
+    sel.innerHTML = '<option value="1">İskelede bırak</option><option value="-1">Sancakta bırak</option>';
+    sel.value = String(m.side); sel.onchange = () => { m.side = +sel.value; saveCoach(); };
+    const del = document.createElement('button'); del.textContent = 'Sil'; del.disabled = c.marks.length < 2;
+    del.onclick = () => deleteMark(i);
+    li.append(n, sel, del); return li;
+  });
+  $('#markList').replaceChildren(...items);
+}
+function updateRouteHint() {
+  const c = S.course, err = routeError(c);
+  $('#routeHint').textContent = err || ('Start → ' + c.route.map(i => i + 1).join(' → ') + ' → Bitiş');
+  $('#routeHint').style.color = err ? 'var(--bad)' : '';
+}
+function deleteMark(i) {
+  const c = S.course; if (c.marks.length < 2) return;
+  c.marks.splice(i, 1);
+  c.route = c.route.filter(r => r !== i).map(r => r > i ? r - 1 : r).filter((r, k, a) => k === 0 || r !== a[k - 1]);
+  c.preset = null; refreshEditor(); saveCoach();
+}
+function addMark(w) {
+  const c = S.course; if (c.marks.length >= 12) { toast('En fazla 12 şamandıra ekleyebilirsin'); return; }
+  c.marks.push({ x: Math.round(w.x), y: Math.round(w.y), side: 1 });
+  const idx = c.marks.length - 1; if (c.route[c.route.length - 1] !== idx) c.route.push(idx);
+  c.preset = null; setAddMode(false); refreshEditor(); saveCoach();
+  toast(`${idx + 1} numara eklendi ve rotanın sonuna yazıldı`);
+}
+function setAddMode(on) {
+  S.edit.add = on; $('#eAdd').setAttribute('aria-pressed', String(on));
+  $('#eHint').textContent = on ? 'Şamandırayı koymak istediğin yere dokun.' : 'Şamandıraları, start ve bitiş uçlarını sürükleyerek taşı. Boş suyu sürükleyince harita kayar.';
+  cv.style.cursor = on ? 'crosshair' : '';
+}
+function transformCourse(c, fn) {
+  for (const m of c.marks) Object.assign(m, fn(m));
+  for (const p of [c.start.p, c.start.c, c.finish.a, c.finish.b]) Object.assign(p, fn(p));
+}
+function rotateCourse(c, deg) {
+  const o = mid(c.start.p, c.start.c), ca = Math.cos(deg * D2R), sa = Math.sin(deg * D2R);
+  transformCourse(c, p => ({ x: Math.round(o.x + (p.x - o.x) * ca - (p.y - o.y) * sa), y: Math.round(o.y + (p.x - o.x) * sa + (p.y - o.y) * ca) }));
+}
+function scaleCourse(c, k) {
+  const o = mid(c.start.p, c.start.c);
+  for (const m of c.marks) { m.x = Math.round(o.x + (m.x - o.x) * k); m.y = Math.round(o.y + (m.y - o.y) * k); }
+  const fm = mid(c.finish.a, c.finish.b), nf = { x: o.x + (fm.x - o.x) * k, y: o.y + (fm.y - o.y) * k }, dx = nf.x - fm.x, dy = nf.y - fm.y;
+  for (const p of [c.finish.a, c.finish.b]) { p.x = Math.round(p.x + dx); p.y = Math.round(p.y + dy); }
+}
+function hitTest(sx, sy) {
+  const c = S.course, items = [...c.marks, c.start.p, c.start.c, c.finish.a, c.finish.b];
+  let best = null, bd = 22;
+  for (const it of items) { const [x, y] = w2s(it.x, it.y), d = Math.hypot(x - sx, y - sy); if (d < bd) { bd = d; best = it; } }
+  return best;
+}
+function bindEditor() {
+  const c = () => S.course;
+  const rng = (id, fn) => $(id).addEventListener('input', e => { fn(+e.target.value); updateOutputs(); saveCoach(); });
+  rng('#iLeg', v => { const cc = c(), old = cc.leg || 200; cc.leg = v; scaleCourse(cc, v / old); updateRouteHint(); });
+  rng('#iDir', v => { const cc = c(); cc.windFrom = v; $('#bAlign').hidden = Math.abs(norm180(v - cc.aligned)) < 1; S.previewWind.c = cc; });
+  rng('#iTws', v => { c().tws = v; });
+  rng('#iShift', v => { c().shiftAmp = v; });
+  rng('#iPer', v => { c().shiftPeriod = v; });
+  rng('#iGust', v => { c().gust = v; clearTimeout(ed.g); ed.g = setTimeout(rebuildPreviewWind, 250); });
+  rng('#iBots', v => { c().bots = v; });
+  $('#iLevel').onchange = e => { c().level = +e.target.value; saveCoach(); };
+  $('#iCount').onchange = e => { c().countdown = +e.target.value; saveCoach(); };
+  $('#iSpeed').onchange = e => { c().speed = +e.target.value; saveCoach(); };
+  $('#iHelp').onchange = e => { c().helpers = e.target.checked; saveCoach(); };
+  $('#bAlign').onclick = () => { const cc = c(); rotateCourse(cc, norm180(cc.windFrom - cc.aligned)); cc.aligned = cc.windFrom; $('#bAlign').hidden = true; rebuildPreviewWind(); fitCourse(); saveCoach(); };
+  $('#bSeed').onclick = () => { c().seed = (Math.random() * 1e9) | 0; rebuildPreviewWind(); saveCoach(); toast('Yeni rüzgâr deseni hazır'); };
+  for (const b of $('#presets').children) b.onclick = () => {
+    const cc = c(); cc.preset = b.dataset.p; Object.assign(cc, makePreset(cc.preset, cc.windFrom, cc.leg || 200)); cc.aligned = cc.windFrom;
+    refreshEditor(); rebuildPreviewWind(); fitCourse(); saveCoach();
+  };
+  $('#iRoute').addEventListener('input', e => {
+    const cc = c(), nums = e.target.value.split(/[^0-9]+/).filter(Boolean).map(n => +n - 1);
+    if (nums.some(n => n < 0 || n >= cc.marks.length)) { $('#routeHint').textContent = `Rotada yalnızca 1 ile ${cc.marks.length} arası numaralar olabilir.`; $('#routeHint').style.color = 'var(--bad)'; return; }
+    cc.route = nums; cc.preset = null; updateRouteHint(); saveCoach();
+  });
+  $('#eAdd').onclick = () => setAddMode(!S.edit.add);
+  $('#eFit').onclick = () => fitCourse();
+  $('#eBack').onclick = () => { setAddMode(false); show('menu'); };
+  $('#bTest').onclick = () => { const err = routeError(c()); $('#edErr').textContent = err; if (!err) startRace(true); };
+  $('#bShare').onclick = () => { const err = routeError(c()); $('#edErr').textContent = err; if (!err) openShare(); };
+
+  cv.addEventListener('pointerdown', e => {
+    if (S.mode !== 'editor') return;
+    cv.setPointerCapture(e.pointerId); S.edit.pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (S.edit.pointers.size === 2) {
+      const [a, b] = [...S.edit.pointers.values()];
+      S.edit.pinch = { d: Math.hypot(a.x - b.x, a.y - b.y), s: S.cam.s }; S.edit.drag = null; S.edit.pan = null; return;
+    }
+    const hit = hitTest(e.clientX, e.clientY);
+    if (S.edit.add && !hit) { addMark(s2w(e.clientX, e.clientY)); return; }
+    if (hit) { S.edit.drag = hit; cv.style.cursor = 'grabbing'; }
+    else S.edit.pan = { sx: e.clientX, sy: e.clientY, cx: S.cam.x, cy: S.cam.y };
+  });
+  cv.addEventListener('pointermove', e => {
+    if (S.mode !== 'editor') return;
+    if (S.edit.pointers.has(e.pointerId)) S.edit.pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (S.edit.pinch && S.edit.pointers.size === 2) {
+      const [a, b] = [...S.edit.pointers.values()];
+      S.cam.s = clamp(S.edit.pinch.s * Math.hypot(a.x - b.x, a.y - b.y) / S.edit.pinch.d, 0.3, 14); return;
+    }
+    if (S.edit.drag) { const w = s2w(e.clientX, e.clientY); S.edit.drag.x = Math.round(w.x); S.edit.drag.y = Math.round(w.y); S.course.preset = null; return; }
+    if (S.edit.pan) { S.cam.x = S.edit.pan.cx - (e.clientX - S.edit.pan.sx) / S.cam.s; S.cam.y = S.edit.pan.cy - (e.clientY - S.edit.pan.sy) / S.cam.s; return; }
+    if (!S.edit.add) cv.style.cursor = hitTest(e.clientX, e.clientY) ? 'grab' : '';
+  });
+  const up = e => {
+    if (S.mode !== 'editor') return;
+    S.edit.pointers.delete(e.pointerId); if (S.edit.pointers.size < 2) S.edit.pinch = null;
+    if (S.edit.drag) { S.edit.drag = null; cv.style.cursor = ''; S.previewWind.bounds = courseBounds(S.course, 220); updateRouteHint(); for (const b of $('#presets').children) b.setAttribute('aria-pressed', 'false'); saveCoach(); }
+    S.edit.pan = null;
+  };
+  cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up);
+  cv.addEventListener('wheel', e => {
+    e.preventDefault();
+    if (S.mode === 'editor' || S.mode === 'lobby') {
+      const before = s2w(e.clientX, e.clientY); S.cam.s = clamp(S.cam.s * Math.exp(-e.deltaY * 0.0015), 0.3, 14);
+      const after = s2w(e.clientX, e.clientY); S.cam.x += before.x - after.x; S.cam.y += before.y - after.y;
+    } else if (S.mode === 'race') S.zoom = clamp(S.zoom * Math.exp(-e.deltaY * 0.0015), 0.35, 2.5);
+  }, { passive: false });
+}
+
+// ---------- share ----------
+function shareLink(code) {
+  const base = location.href.split('#')[0];
+  return /^https?:/.test(base) ? base + '#p=' + code : null;
+}
+function openShare() {
+  const code = encodeCourse(S.course), link = shareLink(code);
+  $('#shCode').value = code; $('#shLink').value = link || 'Bu sayfada bağlantı üretilemiyor, parkur kodunu kullan';
+  $('#bCopyLink').disabled = !link;
+  const q = $('#qr'); q.replaceChildren(); q.hidden = true;
+  if (link && window.QRCode) { try { new QRCode(q, { text: link, width: 440, height: 440, correctLevel: QRCode.CorrectLevel.L }); q.hidden = false; } catch (e) { q.hidden = true; } }
+  $('#share').hidden = false; $('#bCloseShare').focus();
+}
+async function copyText(txt, okMsg) {
+  try { await navigator.clipboard.writeText(txt); toast(okMsg); }
+  catch (e) { const ta = document.createElement('textarea'); ta.value = txt; document.body.append(ta); ta.select(); try { document.execCommand('copy'); toast(okMsg); } catch (e2) { toast('Kopyalanamadı, elle seçip kopyala'); } ta.remove(); }
+}
+function codeFrom(text) { const m = String(text).match(/[#&?]p=([A-Za-z0-9_-]+)/); return m ? m[1] : String(text).trim(); }
+function readHash() {
+  const m = location.hash.match(/[#&]p=([A-Za-z0-9_-]+)/); if (!m) return false;
+  const c = decodeCourse(m[1]); if (!c) { toast('Parkur kodu okunamadı'); return false; }
+  S.course = c; openLobby('share'); return true;
+}
+
+// ---------- input ----------
+function bindInput() {
+  const keys = { ArrowLeft: 'l', KeyA: 'l', ArrowRight: 'r', KeyD: 'r' };
+  addEventListener('keydown', e => {
+    if (S.mode !== 'race' || /INPUT|TEXTAREA|SELECT/.test(e.target.tagName)) return;
+    if (keys[e.code]) { S.input[keys[e.code]] = true; e.preventDefault(); }
+    else if (e.code === 'Space' || e.code === 'ArrowUp' || e.code === 'KeyW') { if (!e.repeat) S.input.turn = true; e.preventDefault(); }
+    else if (e.code === 'KeyP' || e.code === 'Escape') togglePause();
+    else if (e.code === 'Equal' || e.code === 'NumpadAdd') S.zoom = clamp(S.zoom * 1.2, 0.35, 2.5);
+    else if (e.code === 'Minus' || e.code === 'NumpadSubtract') S.zoom = clamp(S.zoom / 1.2, 0.35, 2.5);
+  });
+  addEventListener('keyup', e => { if (keys[e.code]) S.input[keys[e.code]] = false; });
+  addEventListener('blur', () => { S.input.l = S.input.r = S.input.tl = S.input.tr = false; });
+  const hold = (id, k) => {
+    const el = $(id), on = e => { e.preventDefault(); S.input[k] = true; el.classList.add('active'); try { el.setPointerCapture(e.pointerId); } catch (x) { } };
+    const off = () => { S.input[k] = false; el.classList.remove('active'); };
+    el.addEventListener('pointerdown', on); el.addEventListener('pointerup', off); el.addEventListener('pointercancel', off); el.addEventListener('lostpointercapture', off);
+    el.addEventListener('contextmenu', e => e.preventDefault());
+  };
+  hold('#tL', 'tl'); hold('#tR', 'tr');
+  $('#tTurn').addEventListener('pointerdown', e => { e.preventDefault(); S.input.turn = true; });
+  addEventListener('touchstart', () => document.body.classList.add('coarse'), { once: true, passive: true });
+  if (matchMedia('(pointer: coarse)').matches) document.body.classList.add('coarse');
+}
+
+// ---------- wiring ----------
+function bindScreens() {
+  $('#mCoach').onclick = openEditor;
+  $('#mQuick').onclick = () => { S.course = defaultCourse(); S.course.bots = 5; openLobby('quick'); };
+  $('#mJoin').onclick = () => { const box = $('#joinBox'); box.hidden = !box.hidden; $('#mJoin').setAttribute('aria-expanded', String(!box.hidden)); if (!box.hidden) $('#iJoin').focus(); };
+  $('#bJoinCode').onclick = () => {
+    const c = decodeCourse(codeFrom($('#iJoin').value));
+    if (!c) { $('#joinErr').textContent = 'Kod okunamadı. Bağlantının ya da kodun tamamını yapıştırdığından emin ol.'; return; }
+    $('#joinErr').textContent = ''; S.course = c; openLobby('share');
+  };
+  $('#bJoin').onclick = () => startRace(false);
+  $('#iName').addEventListener('keydown', e => { if (e.key === 'Enter') startRace(false); });
+  $('#bLobbyBack').onclick = () => show('menu');
+  $('#bZin').onclick = () => S.zoom = clamp(S.zoom * 1.25, 0.35, 2.5);
+  $('#bZout').onclick = () => S.zoom = clamp(S.zoom / 1.25, 0.35, 2.5);
+  $('#bPause').onclick = togglePause;
+  $('#bQuit').onclick = leaveRace;
+  $('#rAgain').onclick = () => { $('#results').hidden = true; startRace(S.from === 'editor'); };
+  $('#rBack').onclick = leaveRace;
+  $('#bCloseShare').onclick = () => { $('#share').hidden = true; $('#bShare').focus(); };
+  $('#share').addEventListener('keydown', e => { if (e.key === 'Escape') $('#bCloseShare').click(); });
+  $('#bCopyLink').onclick = () => copyText($('#shLink').value, 'Bağlantı kopyalandı');
+  $('#bCopyCode').onclick = () => copyText($('#shCode').value, 'Parkur kodu kopyalandı');
+  addEventListener('hashchange', readHash);
+}
+
+let lastT = performance.now();
+function frame(now) {
+  const dt = Math.min(0.05, (now - lastT) / 1000); lastT = now;
+  tick(dt); draw(); requestAnimationFrame(frame);
+}
+bindEditor(); bindInput(); bindScreens(); resize();
+if (!readHash()) show('menu');
+requestAnimationFrame(frame);
+
+</script>
+</body>
+</html>
