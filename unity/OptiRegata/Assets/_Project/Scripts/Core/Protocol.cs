@@ -13,8 +13,9 @@ namespace OptiRegata.Core
         public const int Version = 1;
     }
 
-    public sealed class HelloMsg { public int V; public int SnapHz; public int MaxPlayers; }
-    public sealed class JoinedMsg { public string Code, Token, Name, Color; public int Pid; }
+    public sealed class VenueInfo { public string Id, Name, Region; }
+    public sealed class HelloMsg { public int V; public int SnapHz; public int MaxPlayers; public List<VenueInfo> Venues = new List<VenueInfo>(); }
+    public sealed class JoinedMsg { public string Code, Token, Name, Color; public int Pid; public bool Practice; }
     public sealed class CreatedMsg { public string Code, Token, Link; public bool Rejoin; }
     public sealed class ErrorMsg { public string Code, Msg; }
     public sealed class ClosedMsg { public string Msg; }
@@ -45,7 +46,7 @@ namespace OptiRegata.Core
     {
         public string Code, Phase, Link, RacePhase;
         public int Fleet, RaceNo, MaxPlayers;
-        public bool RefOnline, Postponed;
+        public bool RefOnline, Postponed, Practice;
         public CourseData Course;
         public VenueData Venue;
         public Cond Cond;
@@ -93,7 +94,7 @@ namespace OptiRegata.Core
         public string Type;
         public int? Boat;
         public int Mark = -1, Place, Inc, Other = -1, From = -1;
-        public string Rule, Text, Verdict;
+        public string Rule, Text, Verdict, Mode;
     }
     public sealed class Incident
     {
@@ -124,8 +125,14 @@ namespace OptiRegata.Core
             type = S(o, "type");
             switch (type)
             {
-                case "hello": return new HelloMsg { V = I(o["v"]), SnapHz = I(o["snapHz"], 15), MaxPlayers = I(o["maxPlayers"], 10) };
-                case "joined": return new JoinedMsg { Code = S(o, "code"), Pid = I(o["pid"]), Token = S(o, "token"), Name = S(o, "name"), Color = S(o, "color") };
+                case "hello":
+                    {
+                        var h = new HelloMsg { V = I(o["v"]), SnapHz = I(o["snapHz"], 15), MaxPlayers = I(o["maxPlayers"], 10) };
+                        var vs = o["venues"] as JArray;
+                        if (vs != null) foreach (var v in vs) h.Venues.Add(new VenueInfo { Id = (string)v["id"], Name = (string)v["name"], Region = (string)v["region"] });
+                        return h;
+                    }
+                case "joined": return new JoinedMsg { Code = S(o, "code"), Pid = I(o["pid"]), Token = S(o, "token"), Name = S(o, "name"), Color = S(o, "color"), Practice = B(o["practice"]) };
                 case "created": return new CreatedMsg { Code = S(o, "code"), Token = S(o, "token"), Link = S(o, "link"), Rejoin = B(o["rejoin"]) };
                 case "room": return ParseRoom(o);
                 case "cond": return ParseCond(o["cond"] as JObject);
@@ -183,7 +190,7 @@ namespace OptiRegata.Core
             {
                 Code = S(o, "code"), Phase = S(o, "phase"), Link = S(o, "link"), RacePhase = S(o, "racePhase"),
                 Fleet = I(o["fleet"]), RaceNo = I(o["raceNo"]), MaxPlayers = I(o["maxPlayers"], 10),
-                RefOnline = B(o["refOnline"]), Postponed = B(o["postponed"]),
+                RefOnline = B(o["refOnline"]), Postponed = B(o["postponed"]), Practice = B(o["practice"]),
                 Course = ParseCourse(o["courseData"] as JObject), Venue = ParseVenue(o["venue"] as JObject), Cond = ParseCond(o["cond"] as JObject)
             };
             var ps = o["players"] as JArray;
@@ -243,7 +250,7 @@ namespace OptiRegata.Core
                 if (x != null)
                 {
                     e.Mark = I(x["mark"], -1); e.Place = I(x["place"]); e.Inc = I(x["inc"]); e.Other = I(x["other"], -1); e.From = I(x["from"], -1);
-                    e.Rule = S(x, "rule"); e.Text = S(x, "text"); e.Verdict = S(x, "verdict");
+                    e.Rule = S(x, "rule"); e.Text = S(x, "text"); e.Verdict = S(x, "verdict"); e.Mode = S(x, "mode");
                 }
                 list.Add(e);
             }
@@ -283,6 +290,9 @@ namespace OptiRegata.Core
         public static string Penalty() { return Obj("type", "input", "penalty", true); }
         public static string Protest() { return Obj("type", "input", "protest", true); }
         public static string Leave() { return Obj("type", "leave"); }
+        // Tek başına antrenman: level 0 kolay, 1 orta, 2 zor
+        public static string Practice(string name, string venue, int bots, int level) { return Obj("type", "practice", "name", name, "venue", venue, "bots", bots, "level", level, "client", "unity"); }
+        public static string PracticeRestart() { return Obj("type", "practiceRestart"); }
         public static string Ping(double c) { return Obj("type", "ping", "c", Math.Round(c, 3)); }
     }
 

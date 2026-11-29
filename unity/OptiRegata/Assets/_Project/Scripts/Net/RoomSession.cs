@@ -17,6 +17,7 @@ namespace OptiRegata
             var go = new GameObject("RoomSession");
             DontDestroyOnLoad(go);
             Instance = go.AddComponent<RoomSession>();
+            go.AddComponent<WindowHotkeys>();
             return Instance;
         }
 
@@ -64,6 +65,18 @@ namespace OptiRegata
             if (Net.IsOpen) Net.Send(Outgoing.Join(code, name, AppSettings.TokenFor(code)));
         }
 
+        // Tek başına antrenman: sunucu bu oyuncuya özel, botlu ve hakemsiz bir oda açar; yarış hemen başlar.
+        public void Practice(string name, string venue, int bots, int level)
+        {
+            Name = name; joining = true; LastError = null;
+            AppSettings.PlayerName = name;
+            pendingPractice = Outgoing.Practice(name, venue, bots, level);
+            if (Net.IsOpen) { Net.Send(pendingPractice); pendingPractice = null; }
+        }
+        public void PracticeRestart() { Net.Send(Outgoing.PracticeRestart()); }
+        public bool IsPractice { get { return Room != null && Room.Practice; } }
+        string pendingPractice;
+
         public void Leave()
         {
             Net.Send(Outgoing.Leave());
@@ -74,8 +87,9 @@ namespace OptiRegata
         {
             ConnectionChanged?.Invoke(true);
             Throttle.Reset();
-            // Yeniden bağlanma: aynı kod + ad + token ile geri katıl.
+            // Yeniden bağlanma: aynı kod + ad + token ile geri katıl (antrenman odası da aynı yolla döner).
             if (!string.IsNullOrEmpty(Code) && !string.IsNullOrEmpty(Name)) Net.Send(Outgoing.Join(Code, Name, AppSettings.TokenFor(Code)));
+            else if (pendingPractice != null) { Net.Send(pendingPractice); pendingPractice = null; }
         }
 
         void Update() { Net.Tick(); }

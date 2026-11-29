@@ -18,7 +18,9 @@ namespace OptiRegata
         float bannerUntil;
         string stickyText, stickyCls;
 
-        public System.Action OnTurn, OnPenalty, OnProtest, OnCamera, OnZoomIn, OnZoomOut, OnQuit, OnBackToLobby;
+        public System.Action OnTurn, OnPenalty, OnProtest, OnCamera, OnZoomIn, OnZoomOut, OnQuit, OnBackToLobby, OnRestart;
+        VisualElement pauseMenu;
+        Button fsMenuBtn, resRestart;
 
         public static RaceHud Create(Transform parent)
         {
@@ -51,7 +53,8 @@ namespace OptiRegata
             camBtn = Ui.Button("Kam", null, () => OnCamera?.Invoke()); side.Add(camBtn);
             side.Add(Ui.Button("+", null, () => OnZoomIn?.Invoke()));
             side.Add(Ui.Button("−", null, () => OnZoomOut?.Invoke()));
-            side.Add(Ui.Button("Çık", null, () => OnQuit?.Invoke()));
+            if (AppWindow.CanToggleFullscreen) side.Add(Ui.Button("Tam", null, AppWindow.ToggleFullscreen));
+            side.Add(Ui.Button("Çık", null, TogglePauseMenu));
 
             var dial = new VisualElement { pickingMode = PickingMode.Ignore }; dial.AddToClassList("dial"); hud.Add(dial);
             Gauge = new WindGauge { pickingMode = PickingMode.Ignore }; dial.Add(Gauge);
@@ -82,7 +85,30 @@ namespace OptiRegata
             var row = Ui.Row(card);
             resClose = Ui.Button("Kapat", null, () => Ui.Show(results, false)); row.Add(resClose);
             row.Add(new VisualElement { style = { flexGrow = 1 } });
+            resRestart = Ui.Button("Tekrar yarış", "markbtn", () => OnRestart?.Invoke()); row.Add(resRestart); Ui.Show(resRestart, false);
             resBack = Ui.Button("Lobiye dön", "primary", () => OnBackToLobby?.Invoke()); row.Add(resBack);
+
+            // Esc / Çık menüsü
+            pauseMenu = new VisualElement(); pauseMenu.AddToClassList("overlay"); hud.Add(pauseMenu); Ui.Show(pauseMenu, false);
+            var pm = Ui.Card(pauseMenu);
+            pm.Add(Ui.Title("Menü"));
+            pm.Add(Ui.Text("Yarış sunucuda sürüyor; menü açıkken teknen yol almaya devam eder.", "muted"));
+            pm.Add(Ui.Button("Yarışa dön", "primary", TogglePauseMenu));
+            if (AppWindow.CanToggleFullscreen)
+            {
+                fsMenuBtn = Ui.Button(AppWindow.FullscreenLabel, null, () => { AppWindow.ToggleFullscreen(); fsMenuBtn.schedule.Execute(() => fsMenuBtn.text = AppWindow.FullscreenLabel).ExecuteLater(300); });
+                pm.Add(fsMenuBtn);
+            }
+            pm.Add(Ui.Button("Menüye dön (odadan çık)", null, () => OnQuit?.Invoke()));
+            if (AppWindow.CanQuit) pm.Add(Ui.Button("Oyundan çık", "badbtn", AppWindow.Quit));
+        }
+
+        public bool PauseMenuVisible { get { return pauseMenu.style.display == DisplayStyle.Flex; } }
+        public void TogglePauseMenu()
+        {
+            bool on = !PauseMenuVisible;
+            Ui.Show(pauseMenu, on);
+            if (on && fsMenuBtn != null) fsMenuBtn.text = AppWindow.FullscreenLabel;
         }
 
         // Dokunma noktası bir düğmenin üstünde mi? (dümen sayılmasın)
@@ -133,8 +159,10 @@ namespace OptiRegata
         public void SetActions(bool penalty, bool protest) { Ui.Show(penBtn, penalty); Ui.Show(protBtn, protest); }
 
         public bool ResultsVisible { get { return results.style.display == DisplayStyle.Flex; } }
-        public void ShowResults(List<ResultRow> rows, int? myBoat, bool final)
+        public void ShowResults(List<ResultRow> rows, int? myBoat, bool final, bool practice = false)
         {
+            Ui.Show(resRestart, final && practice);
+            resBack.text = practice ? "Menüye dön" : "Lobiye dön";
             Ui.Show(results, true);
             resultsTable.Clear();
             ResultRow me = null, winner = null; int place = 0, myPlace = 0;

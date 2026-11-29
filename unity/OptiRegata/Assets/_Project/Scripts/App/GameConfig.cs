@@ -24,7 +24,7 @@ namespace OptiRegata
         // Bağlanılacak adres: önce kullanıcının Boot ekranında kaydettiği, yoksa ortama göre varsayılan.
         public string ResolveServerUrl()
         {
-            string saved = PlayerPrefs.GetString(AppSettings.KeyServer, "");
+            string saved = Core.ServerUrl.Normalize(PlayerPrefs.GetString(AppSettings.KeyServer, ""));
             if (!string.IsNullOrEmpty(saved)) return saved;
 #if UNITY_EDITOR
             return editorUrl;

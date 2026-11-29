@@ -224,6 +224,20 @@ export class Race {
     this.emit('recall'); return true;
   }
 
+  // Yol hakkı ve protesto modunu yarış sırasında değiştir: 'ref' hakem, 'auto' sistem karar verir, 'off' kapalı.
+  setProtestMode(mode) {
+    this.rules = mode !== 'off';
+    this.c.rules = this.rules; this.c.protest = mode === 'auto' ? 'auto' : 'ref';
+    this.autoHearing = mode === 'auto';
+    if (mode === 'off') {
+      for (const inc of this.incidents) if (inc.status === 'open' || inc.status === 'hearing') inc.status = 'void';
+      for (const b of this.boats) b.owed = [];
+    } else if (mode === 'auto') {
+      for (const inc of this.incidents) if (inc.status === 'hearing') this.decide(inc.id, 'dsq');
+    }
+    this.emit('rulesMode', null, { mode });
+  }
+
   // ---------- kurallar ve protesto ----------
   contact(a, b) {
     const key = a.id * 1000 + b.id, last = this.contacts.get(key);

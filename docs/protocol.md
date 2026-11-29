@@ -86,9 +86,22 @@ Alanlar tek bir mesajda birleştirilebilir.
 | `lobby` | | sonuçlardan lobiye dön |
 | `setCond` | `cond`: `windFrom` 0–359, `tws` 3–25, `shiftAmp` 0–30, `shiftPeriod` 20–400, `gust` 0–10, `waveH` 0–2, `waveFrom` 0–359 | her zaman, yarış sırasında da; değerler yumuşakça geçer |
 | `setFleet` | `fleet` 1–20 | yarış dışında |
+| `setProtest` | `mode`: `"ref"` hakem karar verir, `"auto"` sistem karar verir, `"off"` kurallar ve protesto kapalı | her zaman, yarış sırasında da |
 | `setCourse` | `course`: parkur kodu | yarış dışında |
 | `decide` | `id`, `verdict`: `"dsq"` ya da `"rejected"` | protestolu olaylar |
 | `close` | | odayı kapatır |
+
+### `practice` ve `practiceRestart`: tek başına antrenman
+```json
+{ "type": "practice", "name": "Ayşe", "venue": "riva", "bots": 5, "level": 1, "countdown": 30, "client": "unity", "v": 1 }
+{ "type": "practiceRestart" }
+```
+- `practice` mesajıyla sunucu bu oyuncuya özel, hakemsiz bir oda açar ve sayımı hemen başlatır.
+  - `venue`: yer kimliği; liste `hello.venues` içinde.
+  - `bots`: 0–9.
+  - `level`: 0 kolay, 1 orta, 2 zor.
+- Yanıt olarak `joined` (`"practice": true`), ardından `race` ve `snap` mesajları gelir. Protestolara sistem karar verir.
+- `practiceRestart` yarış bittikten sonra yeni bir yarış başlatır.
 
 ### `leave` ve `ping`
 ```json
@@ -103,7 +116,7 @@ Alanlar tek bir mesajda birleştirilebilir.
 
 ### `hello`: bağlantı açılınca
 ```json
-{ "type": "hello", "v": 1, "snapHz": 15, "maxPlayers": 10 }
+{ "type": "hello", "v": 1, "snapHz": 15, "maxPlayers": 10, "venues": [{ "id": "mudanya", "name": "Mudanya", "region": "Bursa, Türkiye" }] }
 ```
 
 ### `created`: hakeme (oda açılınca ya da `refJoin` sonrası `"rejoin": true` ile)
@@ -139,6 +152,8 @@ Alanlar tek bir mesajda birleştirilebilir.
 ```
 - **`phase`:** `lobby` | `running` | `results`.
 - **`racePhase`:** `pre` (start öncesi) | `race` | `null`.
+- **`protest`:** `ref` (protestolara hakem karar verir) | `auto` (sistem) | `off` (kapalı).
+- **`practice`:** `true` ise tek oyunculu antrenman odası (hakem yok).
 - **Şamandıra tarafı (`side`):** 1 iskelede bırak (sola dönülür), −1 sancakta bırak.
 - **`route`:** `marks` dizisindeki sıra numaraları.
 - **`venue.land`:** kara poligonları, oyun metresinde `[x, y]` çiftleri.
@@ -227,6 +242,7 @@ Her olay `[tip, tekneId | null, ekBilgi]` biçimindedir.
 | `postpone` | | erteleme (AP) |
 | `sequence` | | yeni start sayımı |
 | `recall` | | genel geri çağırma |
+| `rulesMode` | `mode` | hakem protesto modunu değiştirdi |
 
 ### `inc`: olay listesi (değiştikçe)
 ```json

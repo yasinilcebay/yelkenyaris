@@ -50,7 +50,9 @@ namespace OptiRegata
             hud = RaceHud.Create(transform);
             hud.Map.Course = meta.Course; hud.Map.Venue = session.Room != null ? session.Room.Venue : null;
             hud.OnTurn = Turn; hud.OnPenalty = () => session.SendPenalty(); hud.OnProtest = () => session.SendProtest();
-            hud.OnCamera = CycleCamera; hud.OnQuit = Quit; hud.OnBackToLobby = () => SceneLoader.Load(SceneLoader.Lobby);
+            hud.OnCamera = CycleCamera; hud.OnQuit = Quit;
+            hud.OnBackToLobby = () => { if (session.IsPractice) Quit(); else SceneLoader.Load(SceneLoader.Lobby); };
+            hud.OnRestart = () => session.PracticeRestart();
             hud.OnZoomIn = () => ZoomBy(0.8f); hud.OnZoomOut = () => ZoomBy(1.25f);
             hud.SetCamName(CameraRig.ModeName(rig.Mode));
 
@@ -67,6 +69,7 @@ namespace OptiRegata
 
             if (session.Buffer.Latest == null || session.Buffer.Latest.Phase == "pre") audioFx.PlayHorn(true);
             if (me == null) hud.Banner("Yarış sürüyor, izliyorsun. Sonraki yarışta sen de yarışacaksın.", EventText.Tone.Info, 4);
+            else if (session.IsPractice) hud.Banner("Antrenman: geri sayım başladı. Start hattının altında kal.", EventText.Tone.Info, 3);
             else hud.Banner("Geri sayım başladı. Start hattının altında kal.", EventText.Tone.Info, 3);
             if (session.Results != null) OnResults(session.Results);
         }
@@ -86,7 +89,7 @@ namespace OptiRegata
         void OnClosed(string msg) { SceneLoader.Load(SceneLoader.Menu); }
         void OnNewRace(RaceMeta m) { SceneLoader.Reload(); }
         void OnRoom(RoomState r) { if (r.Phase == "lobby" && !hud.ResultsVisible) SceneLoader.Load(SceneLoader.Lobby); }
-        void OnResults(List<ResultRow> rows) { hud.ShowResults(rows, me != null ? me.Id : (int?)null, true); }
+        void OnResults(List<ResultRow> rows) { hud.ShowResults(rows, me != null ? me.Id : (int?)null, true, session.IsPractice); }
 
         void OnEvent(GameEvent e)
         {
@@ -104,6 +107,8 @@ namespace OptiRegata
         void Update()
         {
             if (meta == null) return;
+            var kb = UnityEngine.InputSystem.Keyboard.current;
+            if (kb != null && kb.escapeKey.wasPressedThisFrame) hud.TogglePauseMenu();
             double now = Time.realtimeSinceStartupAsDouble;
             var latest = session.Buffer.Latest;
             if (latest == null) return;

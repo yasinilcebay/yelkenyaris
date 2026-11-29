@@ -38,6 +38,7 @@ export function bindReferee({ onEdit, onClose, onFit }) {
       ct = setTimeout(() => { refAction('setCond', { cond: pending }); pending = {}; }, 120);
     });
   }
+  $('#rfProtest').onchange = e => refAction('setProtest', { mode: e.target.value });
   $('#rfVenueCond').onclick = () => {
     const v = S.net && S.net.room && getVenue(courseVenue());
     if (!v) { toast('Bu parkurda yarış yeri seçili değil'); return; }
@@ -71,6 +72,10 @@ export function renderRefRoom(room, created) {
     const inp = $('#' + id); if (document.activeElement === inp) continue;
     const v = room.cond[key]; inp.value = v; $('#o' + id).textContent = f(+inp.value);
   }
+  if (document.activeElement !== $('#rfProtest')) $('#rfProtest').value = room.protest || 'ref';
+  $('#rfProtestHint').textContent = room.protest === 'off' ? 'Temaslar yalnızca çarpışma olarak işlenir; ceza ve protesto yok.'
+    : room.protest === 'auto' ? 'Protesto edilip ceza dönüşü atılmazsa sistem 30 sn sonra DSQ verir.'
+    : 'Protesto edilip ceza dönüşü atılmayan olaylar burada kararını bekler.';
   const run = room.phase === 'running', pre = room.racePhase === 'pre';
   $('#rfStart').hidden = run; $('#rfStart').textContent = room.phase === 'results' ? 'Yeni yarış: start sayımını başlat' : 'Start sayımını başlat';
   $('#rfPostpone').hidden = !(run && pre && !room.postponed);

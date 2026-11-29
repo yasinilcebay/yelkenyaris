@@ -14,7 +14,8 @@ Shader "OptiRegata/Water"
     }
     SubShader
     {
-        Tags { "RenderType" = "Opaque" "RenderPipeline" = "UniversalPipeline" "Queue" = "Geometry" }
+        // Geometry+2: teknelerin su maskesinden (Geometry+1) sonra çizilir, gövde içine su girmez.
+        Tags { "RenderType" = "Opaque" "RenderPipeline" = "UniversalPipeline" "Queue" = "Geometry+2" }
         Pass
         {
             Name "ForwardLit"
@@ -98,10 +99,14 @@ Shader "OptiRegata/Water"
                 float2 i = floor(p), f = frac(p); float2 u = f * f * (3 - 2 * f);
                 return lerp(lerp(hash21(i), hash21(i + float2(1, 0)), u.x), lerp(hash21(i + float2(0, 1)), hash21(i + float2(1, 1)), u.x), u.y);
             }
+            // Üç katmanlı ince dalgacık: rüzgâr yönünde uzatılmış (rüzgâr dalgacıkları rüzgâra dik sıralanır)
             float ripples(float2 p)
             {
-                float2 flow = _OptiWindDir.xy * _OptiTime;
-                return vnoise(p * _RippleScale + flow * 0.35) * 0.65 + vnoise(p * _RippleScale * 2.7 - flow * 0.6 + 17.3) * 0.35;
+                float2 w = _OptiWindDir.xy, n = float2(-w.y, w.x);
+                float2 q = float2(dot(p, w) * 1.6, dot(p, n));
+                float2 flow = float2(_OptiTime, 0);
+                float s = _RippleScale;
+                return vnoise(q * s + flow * 0.5) * 0.5 + vnoise(q * s * 2.3 - flow * 0.8 + 17.3) * 0.3 + vnoise(q * s * 5.1 + flow * 1.3 + 41.7) * 0.2;
             }
 
             half4 frag(Varyings i) : SV_Target
@@ -118,8 +123,10 @@ Shader "OptiRegata/Water"
                 }
                 float gust = saturate(puff * 3.0), lull = saturate(-puff * 4.0);
 
-                float rough = (0.12 + 0.55 * _OptiWind) * (1 + gust * 1.2 - lull * 0.7);
-                float e = 0.35, h0 = ripples(pos.xz), hx = ripples(pos.xz + float2(e, 0)), hz = ripples(pos.xz + float2(0, e));
+                float rough = (0.05 + 0.22 * _OptiWind) * (1 + gust * 1.1 - lull * 0.7);
+                float dist = length(_WorldSpaceCameraPos - pos);
+                rough *= saturate(1.2 - dist / 900);   // uzakta dalgacık söner (titreme olmasın)
+                float e = 0.25, h0 = ripples(pos.xz), hx = ripples(pos.xz + float2(e, 0)), hz = ripples(pos.xz + float2(0, e));
                 float3 N = normalize(i.normalWS + float3(-(hx - h0) / e, 0, -(hz - h0) / e) * rough);
 
                 // renk: açıkta lacivert, kıyıya yakın turkuaz
@@ -135,6 +142,7 @@ Shader "OptiRegata/Water"
                 float NdotL = saturate(dot(N, L.direction));
                 float fresnel = 0.02 + 0.98 * pow(1 - saturate(dot(N, V)), 5);
                 float3 R = reflect(-V, N);
+                R.y = max(R.y, 0.04); R = normalize(R);   // su yalnızca gökyüzünü yansıtır (ufuk altı zemin rengi lekesi olmasın)
                 half3 sky = GlossyEnvironmentReflection(R, 1 - _Smoothness + gust * 0.15, 1);
                 half3 col = lerp(water * (0.45 + 0.55 * NdotL) * L.color, sky, fresnel);
                 float spec = pow(saturate(dot(R, L.direction)), 64 + 400 * _Smoothness) * (1 - gust * 0.5);

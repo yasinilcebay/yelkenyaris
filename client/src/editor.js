@@ -2,7 +2,7 @@
 import { S, $, cv, store, toast, el } from './state.js';
 import { w2s, s2w, fitCourse, fitMap } from './render.js';
 import { D2R, norm180, mid } from '../shared/math.js';
-import { makePreset, defaultCourse, encodeCourse, decodeCourse, routeError, courseBounds, windName, compassName, applyVenue } from '../shared/course.js';
+import { makePreset, defaultCourse, encodeCourse, decodeCourse, routeError, courseBounds, windName, compassName, applyVenue, protestMode, setProtestMode } from '../shared/course.js';
 import { VENUES, getVenue } from '../shared/geo.js';
 import { Wind } from '../shared/wind.js';
 
@@ -35,7 +35,7 @@ export function refreshEditor() {
   set('#iVenue', c.venue || 'mudanya');
   set('#iLeg', c.leg || 200); set('#iDir', Math.round(c.windFrom / 5) * 5 % 360); set('#iTws', c.tws); set('#iShift', c.shiftAmp); set('#iPer', c.shiftPeriod);
   set('#iGust', c.gust); set('#iBots', c.bots); set('#iLevel', c.level); set('#iCount', c.countdown); set('#iSpeed', c.speed); $('#iHelp').checked = c.helpers;
-  set('#iWaveH', c.waveH || 0); set('#iWaveDir', Math.round((c.waveFrom || 0) / 5) * 5 % 360); set('#iFleet', c.fleet || 10); $('#iRules').checked = c.rules !== false;
+  set('#iWaveH', c.waveH || 0); set('#iWaveDir', Math.round((c.waveFrom || 0) / 5) * 5 % 360); set('#iFleet', c.fleet || 10); set('#iProtest', protestMode(c));
   $('#iRoute').value = c.route.map(i => i + 1).join(', ');
   updateOutputs(); renderMarkList(); updateRouteHint(); updateVenueNote();
   $('#bAlign').hidden = Math.abs(norm180(c.windFrom - c.aligned)) < 1;
@@ -134,7 +134,7 @@ export function bindEditor() {
   $('#iCount').onchange = e => { c().countdown = +e.target.value; saveCoach(); };
   $('#iSpeed').onchange = e => { c().speed = +e.target.value; saveCoach(); };
   $('#iHelp').onchange = e => { c().helpers = e.target.checked; saveCoach(); };
-  $('#iRules').onchange = e => { c().rules = e.target.checked; saveCoach(); };
+  $('#iProtest').onchange = e => { setProtestMode(c(), e.target.value); saveCoach(); };
   $('#bAlign').onclick = () => { const cc = c(); rotateCourse(cc, norm180(cc.windFrom - cc.aligned)); cc.aligned = cc.windFrom; $('#bAlign').hidden = true; rebuildPreviewWind(); fitCourse(); saveCoach(); };
   $('#bSeed').onclick = () => { c().seed = (Math.random() * 1e9) | 0; rebuildPreviewWind(); saveCoach(); toast('Yeni rüzgâr deseni hazır'); };
   for (const b of $('#presets').children) b.onclick = () => { applyPreset(b.dataset.p); refreshEditor(); rebuildPreviewWind(); fitCourse(); saveCoach(); };

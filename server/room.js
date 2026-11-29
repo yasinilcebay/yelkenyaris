@@ -2,7 +2,7 @@
 import crypto from 'node:crypto';
 import { Race, HUMAN_COLORS } from '../shared/race.js';
 import { DT } from '../shared/math.js';
-import { encodeCourse, decodeCourse, cloneCourse, sanitizeCond, condOf, routeError, MAX_FLEET } from '../shared/course.js';
+import { encodeCourse, decodeCourse, cloneCourse, sanitizeCond, condOf, routeError, protestMode, setProtestMode, MAX_FLEET } from '../shared/course.js';
 import { SNAP_HZ, MAX_PLAYERS, raceMeta, snapshot, eventsMsg, incidentsMsg, courseData, venueData } from '../shared/protocol.js';
 
 export const token = () => crypto.randomBytes(16).toString('hex');
@@ -19,6 +19,7 @@ export class Room {
     this.refToken = token(); this.refs = new Set();
     this.players = new Map();       // pid → { pid, name, token, ws, color, boatId, input }
     this.seq = 0; this.phase = 'lobby'; this.race = null; this.raceNo = 0;
+    this.practice = false;   // antrenman odası: tek oyuncu + botlar, hakem yok, protestolara sistem karar verir
     this.acc = 0; this.snapAcc = 0; this.lastActive = Date.now(); this.lastHumanFin = null; this.final = null;
   }
   // ---------- yayın ----------
@@ -30,7 +31,8 @@ export class Room {
       type: 'room', code: this.code, phase: this.phase, fleet: this.fleet, raceNo: this.raceNo, link: this.link,
       playLink: this.playLinkFn ? this.playLinkFn() : null,
       course: encodeCourse(this.course), courseData: courseData(this.course), venue: venueData(this.course.venue),
-      cond: condOf(this.course), maxPlayers: MAX_PLAYERS, refOnline: this.refs.size > 0,
+      cond: condOf(this.course), maxPlayers: MAX_PLAYERS, refOnline: this.refs.size > 0, practice: this.practice,
+      protest: this.practice ? 'auto' : protestMode(this.course),
       postponed: !!(this.race && this.race.postponed), racePhase: this.race ? this.race.phase : null,
       players: [...this.players.values()].map(p => ({ pid: p.pid, name: p.name, online: !!p.ws, color: p.color, boatId: p.boatId, client: p.client }))
     };
@@ -109,7 +111,7 @@ export class Room {
     const course = cloneCourse(this.course);
     this.race = new Race(course, {
       humans: humans.map(p => ({ name: p.name, pid: p.pid, color: p.color })),
-      bots: Math.max(0, this.fleet - humans.length), autoHearing: false
+      bots: Math.max(0, this.fleet - humans.length), autoHearing: this.practice || protestMode(course) === 'auto'
     });
     for (const b of this.race.boats) if (b.pid != null) this.players.get(b.pid).boatId = b.id;
     this.phase = 'running'; this.raceNo++; this.acc = 0; this.snapAcc = 0; this.lastHumanFin = null; this.final = null;
@@ -146,7 +148,8 @@ export class Room {
     // Bitiş koşulu: herkes bitirdi, ya da tüm öğrenciler bitirdi ve 2 dk geçti, ya da 30 dk doldu.
     const humans = r.boats.filter(b => b.human);
     const allFin = r.boats.every(b => b.fin);
-    const humansFin = humans.length > 0 && humans.every(b => b.fin) && this.lastHumanFin != null && r.t - this.lastHumanFin > 120;
+    const wait = this.practice ? 20 : 120;   // antrenmanda oyuncu bitirince 20 sn sonra sonuçlar
+    const humansFin = humans.length > 0 && humans.every(b => b.fin) && this.lastHumanFin != null && r.t - this.lastHumanFin > wait;
     const timeout = r.phase === 'race' && r.t - r.gun > 1800;
     if (allFin || humansFin || timeout) this.finishRace();
   }
@@ -172,6 +175,19 @@ export class Room {
         return null;
       }
       case 'setFleet': this.fleet = Math.max(1, Math.min(MAX_FLEET, Number(m.fleet) | 0)); break;
+      case 'setProtest': {
+        const mode = ['ref', 'auto', 'off'].includes(m.mode) ? m.mode : null;
+        if (!mode) return 'Geçersiz protesto modu.';
+        setProtestMode(this.course, mode);
+        if (r) {
+          r.setProtestMode(mode);
+          const ev = eventsMsg(r.events); r.events.length = 0;
+          if (ev) this.broadcast(ev);
+          this.broadcast(incidentsMsg(r));
+          if (this.phase === 'results') { this.final = r.results(); this.broadcast({ type: 'results', list: this.final, done: true }); }
+        }
+        break;
+      }
       case 'setCourse': {
         if (this.phase === 'running') return 'Yarış sürerken parkur değiştirilemez.';
         const c = decodeCourse(m.course); if (!c) return 'Parkur okunamadı.';

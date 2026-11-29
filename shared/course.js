@@ -51,7 +51,7 @@ export function defaultCourse(venueId = DEFAULT_VENUE) {
   const c = {
     v: 1, seed: (Math.random() * 1e9) | 0, windFrom: 45, tws: 10, shiftAmp: 8, shiftPeriod: 90, gust: 5,
     bots: 5, level: 1, countdown: 60, speed: 1.5, helpers: true, leg: 200, preset: 'trap',
-    fleet: 10, venue: null, waveH: 0, waveFrom: 45, rules: true
+    fleet: 10, venue: null, waveH: 0, waveFrom: 45, rules: true, protest: 'ref'
   };
   applyVenue(c, venueId);
   Object.assign(c, makePreset('trap', c.windFrom, c.leg)); c.aligned = c.windFrom;
@@ -77,7 +77,7 @@ export function encodeCourse(c) {
   const lines = [c.start.p, c.start.c, c.finish.a, c.finish.b].flatMap(p => [r(p.x), r(p.y)]);
   return b64uEnc(JSON.stringify([1, c.seed, r(c.windFrom), r(c.tws), r(c.shiftAmp), r(c.shiftPeriod), r(c.gust), c.bots, c.level, c.countdown,
     r(c.speed * 10), c.helpers ? 1 : 0, c.route, lines, c.marks.map(m => [r(m.x), r(m.y), m.side]),
-    c.fleet || 10, c.venue || '', r((c.waveH || 0) * 100), r(c.waveFrom || 0), c.rules === false ? 0 : 1]));
+    c.fleet || 10, c.venue || '', r((c.waveH || 0) * 100), r(c.waveFrom || 0), c.rules === false ? 0 : 1, c.protest === 'auto' ? 1 : 0]));
 }
 export function decodeCourse(code) {
   try {
@@ -96,7 +96,8 @@ export function decodeCourse(code) {
       v: 1, seed: num(a[1], -2e9, 2e9, 1) | 0, windFrom: num(a[2], 0, 360, 0), tws: num(a[3], 3, 25, 10), shiftAmp: num(a[4], 0, 30, 8), shiftPeriod: num(a[5], 20, 400, 90),
       gust: num(a[6], 0, 10, 5), bots: num(a[7], 0, 9, 5) | 0, level: num(a[8], 0, 2, 1) | 0, countdown: num(a[9], 10, 300, 60), speed: num(a[10], 10, 30, 15) / 10, helpers: !!a[11],
       route, marks, start: { p: { x: L[0], y: L[1] }, c: { x: L[2], y: L[3] } }, finish: { a: { x: L[4], y: L[5] }, b: { x: L[6], y: L[7] } },
-      fleet: num(a[15], 1, MAX_FLEET, 10) | 0, venue, waveH: num(a[17], 0, 200, 0) / 100, waveFrom: num(a[18], 0, 360, 0), rules: a[19] !== 0
+      fleet: num(a[15], 1, MAX_FLEET, 10) | 0, venue, waveH: num(a[17], 0, 200, 0) / 100, waveFrom: num(a[18], 0, 360, 0), rules: a[19] !== 0,
+      protest: a[20] === 1 ? 'auto' : 'ref'
     };
     c.aligned = c.windFrom; c.leg = 200; return c;
   } catch (e) { return null; }
@@ -130,6 +131,13 @@ export function sanitizeCond(p) {
   }
   return out;
 }
+// Yol hakkı ve protesto modu: 'ref' hakem karar verir, 'auto' sistem karar verir, 'off' kapalı
+export function protestMode(c) { return c.rules === false ? 'off' : c.protest === 'auto' ? 'auto' : 'ref'; }
+export function setProtestMode(c, mode) {
+  c.rules = mode !== 'off';
+  c.protest = mode === 'auto' ? 'auto' : 'ref';
+}
+
 export function condOf(c) {
   const o = {}; for (const k of Object.keys(COND_LIMITS)) o[k] = c[k] || 0; return o;
 }

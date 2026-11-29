@@ -78,7 +78,13 @@
     </div>
     <label class="row"><span class="lbl">Oyun hızı</span><select id="iSpeed"><option value="1">Gerçek zaman</option><option value="1.5">1,5 kat</option><option value="2">2 kat</option><option value="3">3 kat</option></select></label>
     <label class="check"><input type="checkbox" id="iHelp"><span>Yardımcı çizgiler: layline'lar ve sonraki şamandıraya kılavuz çizgi</span></label>
-    <label class="check"><input type="checkbox" id="iRules"><span>Yol hakkı kuralları ve protesto (temas olunca ihlal eden tekne ceza dönüşü atar)</span></label>
+    <label class="row"><span class="lbl">Yol hakkı ve protesto</span>
+      <select id="iProtest">
+        <option value="ref">Açık: protestolara hakem karar verir</option>
+        <option value="auto">Açık: protestolara sistem karar verir</option>
+        <option value="off">Kapalı: kural ihlali ve protesto yok</option>
+      </select></label>
+    <p class="hint">Açıkken temas olunca ihlal eden tekne ceza dönüşü atar; atmazsa diğer tekne protesto edebilir.</p>
     <div class="actions">
       <button id="bTest">Dene</button>
       <button class="mark" id="bOpen">Oda aç</button>
@@ -147,6 +153,13 @@
     <p class="hint">Değişiklik tüm teknelere anında gönderilir; rüzgâr ve dalga yeni değere birkaç saniyede yumuşakça geçer.</p>
 
     <h3>Olaylar ve protestolar</h3>
+    <label class="row"><span class="lbl">Yol hakkı ve protesto</span>
+      <select id="rfProtest">
+        <option value="ref">Hakem karar verir</option>
+        <option value="auto">Sistem karar verir</option>
+        <option value="off">Kapalı</option>
+      </select></label>
+    <p class="hint" id="rfProtestHint"></p>
     <ul id="rfInc" class="inc"></ul>
 
     <h3 id="rfTableTitle">Sıralama</h3>

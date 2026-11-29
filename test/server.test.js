@@ -204,6 +204,44 @@ test('Unity WebGL: /play altındaki .br dosyaları doğru başlıkla sunulur, ha
   }
 });
 
+test('tek başına antrenman: hakemsiz oda açılır, botlarla yarış hemen başlar, bitince tekrar başlatılabilir', async () => {
+  const p = client(); await p.open();
+  const hello = await p.wait('hello');
+  assert.ok(hello.venues.some(v => v.id === 'riva'), 'hello yer listesini içerir');
+  p.send({ type: 'practice', name: 'Deniz', venue: 'riva', bots: 3, level: 2, countdown: 10, client: 'unity', v: 1 });
+  const j = await p.wait('joined'); assert.equal(j.practice, true);
+  const meta = await p.wait('race');
+  assert.equal(meta.boats.length, 4); assert.equal(meta.boats.filter(b => b.human).length, 1);
+  assert.equal(meta.courseData.venue, 'riva');
+  const room = await p.wait(m => m.type === 'room' && m.phase === 'running');
+  assert.equal(room.practice, true);
+  // yarışı sunucuda bitir ve tekrar başlat
+  const r = srv.rooms.get(j.code); r.finishRace();
+  await p.wait('results');
+  p.send({ type: 'practiceRestart' });
+  const meta2 = await p.wait('race'); assert.equal(meta2.boats.length, 4);
+  await p.close();
+});
+
+test('hakem protesto modunu canlı değiştirir; herkese bildirilir', async () => {
+  const { ref, created } = await makeRoom(3);
+  const p = client(); await p.open();
+  p.send({ type: 'join', code: created.code, name: 'Ece' }); await p.wait('joined');
+  const st0 = await p.wait(m => m.type === 'room' && m.players.length === 1); assert.equal(st0.protest, 'ref');
+  ref.send({ type: 'ref', action: 'start' }); await p.wait('race');
+  ref.send({ type: 'ref', action: 'setProtest', mode: 'off' });
+  const ev = await p.wait(m => m.type === 'ev' && m.list.some(e => e[0] === 'rulesMode'));
+  assert.equal(ev.list.find(e => e[0] === 'rulesMode')[2].mode, 'off');
+  const st = await p.wait(m => m.type === 'room' && m.protest === 'off'); assert.ok(st);
+  assert.equal(srv.rooms.get(created.code).race.rules, false);
+  ref.send({ type: 'ref', action: 'setProtest', mode: 'auto' });
+  await p.wait(m => m.type === 'room' && m.protest === 'auto');
+  assert.equal(srv.rooms.get(created.code).race.autoHearing, true);
+  ref.send({ type: 'ref', action: 'setProtest', mode: 'saçma' });
+  const e = await ref.wait('error'); assert.match(e.msg, /protesto modu/);
+  await p.close(); await ref.close();
+});
+
 test('hakem olmayan biri hakem komutu veremez', async () => {
   const { ref, created } = await makeRoom();
   const p = client(); await p.open();

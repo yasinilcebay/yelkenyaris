@@ -7,7 +7,8 @@ import express from 'express';
 import { WebSocketServer } from 'ws';
 import QRCode from 'qrcode';
 import { RoomManager } from './room.js';
-import { decodeCourse, routeError, MAX_FLEET } from '../shared/course.js';
+import { decodeCourse, defaultCourse, routeError, MAX_FLEET } from '../shared/course.js';
+import { VENUES, DEFAULT_VENUE } from '../shared/geo.js';
 import { PROTO, SNAP_HZ, MAX_PLAYERS } from '../shared/protocol.js';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -74,7 +75,7 @@ export function createGameServer({ port = 3000, host, tickMs = 1000 / 60, log = 
     ws.on('pong', () => { ws.isAlive = true; });
     const reply = obj => { if (ws.readyState === 1) ws.send(JSON.stringify(obj)); };
     const fail = (msg, code = 'bad') => reply({ type: 'error', code, msg });
-    reply({ type: 'hello', v: PROTO, snapHz: SNAP_HZ, maxPlayers: MAX_PLAYERS });
+    reply({ type: 'hello', v: PROTO, snapHz: SNAP_HZ, maxPlayers: MAX_PLAYERS, venues: VENUES.map(v => ({ id: v.id, name: v.name, region: v.region })) });
 
     ws.on('message', async raw => {
       if (++s.msgs > 120) return;              // saniyede en fazla 120 mesaj
@@ -120,6 +121,26 @@ export function createGameServer({ port = 3000, host, tickMs = 1000 / 60, log = 
           room.syncTo(ws); room.pushState();
           return;
         }
+        case 'practice': {
+          // Tek başına antrenman: oyuncuya özel oda, botlar, hakemsiz; sayım hemen başlar.
+          if (++s.creates > 10) return fail('Çok fazla antrenman denemesi.');
+          const c = defaultCourse(VENUES.some(v => v.id === m.venue) ? m.venue : DEFAULT_VENUE);
+          const num = (v, lo, hi, d) => Number.isFinite(Number(v)) ? Math.max(lo, Math.min(hi, Math.round(Number(v)))) : d;
+          c.bots = num(m.bots, 0, 9, 5); c.level = num(m.level, 0, 2, 1); c.countdown = num(m.countdown, 10, 180, 30);
+          if (s.room) s.room.leave(ws, true);
+          const room = rooms.create(c, c.bots + 1, code => `${s.base}/?oda=${code}`);
+          room.practice = true;
+          const res = room.join(ws, m.name || 'Sen', null, m.client);
+          if (res.error) { rooms.rooms.delete(room.code); return fail(res.error, 'join'); }
+          s.room = room; s.role = 'player';
+          const p = res.player;
+          reply({ type: 'joined', code: room.code, pid: p.pid, token: p.token, name: p.name, color: p.color, practice: true });
+          room.startRace();
+          return;
+        }
+        case 'practiceRestart':
+          if (s.room && s.room.practice && s.role === 'player' && s.room.phase !== 'running') s.room.startRace();
+          return;
         case 'input': if (s.room && s.role === 'player') s.room.input(ws, m); return;
         case 'ref': {
           if (!s.room || s.role !== 'ref') return fail('Bu komut yalnızca hakem içindir.');

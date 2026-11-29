@@ -1,4 +1,5 @@
-// Tekne efektleri: pruvada su sıçraması (hıza ve dalgaya bağlı) ve kıçta iz. Partikül sayısı kaliteye bağlı.
+// Tekne efektleri: pruvada su sıçraması (hıza ve dalgaya bağlı, yumuşak damlalar) ve Kelvin izi (WakeView).
+// Partikül sayısı kaliteye bağlı.
 using UnityEngine;
 
 namespace OptiRegata
@@ -6,10 +7,10 @@ namespace OptiRegata
     public sealed class BoatFx
     {
         ParticleSystem spray;
-        TrailRenderer wake;
+        WakeView wake;
         float maxRate;
 
-        public static BoatFx Attach(BoatParts p, bool me)
+        public static BoatFx Attach(BoatParts p, string name, bool me)
         {
             var q = AppSettings.Quality;
             var fx = new BoatFx();
@@ -19,44 +20,42 @@ namespace OptiRegata
                 var ps = go.AddComponent<ParticleSystem>();
                 ps.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
                 var main = ps.main;
-                main.startLifetime = 0.7f; main.startSpeed = new ParticleSystem.MinMaxCurve(1.2f, 2.6f);
-                main.startSize = new ParticleSystem.MinMaxCurve(0.08f, 0.22f); main.gravityModifier = 0.8f;
+                main.startLifetime = new ParticleSystem.MinMaxCurve(0.35f, 0.7f);
+                main.startSpeed = new ParticleSystem.MinMaxCurve(0.8f, 2.0f);
+                main.startSize = new ParticleSystem.MinMaxCurve(0.05f, 0.14f);
+                main.gravityModifier = 1.0f;
                 main.simulationSpace = ParticleSystemSimulationSpace.World;
-                main.maxParticles = q == Quality.High ? 160 : 60;
-                main.startColor = new Color(1, 1, 1, 0.85f);
+                main.maxParticles = q == Quality.High ? 120 : 50;
+                main.startColor = new Color(0.92f, 0.97f, 1f, 0.8f);
                 var em = ps.emission; em.rateOverTime = 0;
-                var shape = ps.shape; shape.shapeType = ParticleSystemShapeType.Cone; shape.angle = 35; shape.radius = 0.15f;
-                shape.rotation = new Vector3(-50, 0, 0);
+                var shape = ps.shape; shape.shapeType = ParticleSystemShapeType.Cone; shape.angle = 28; shape.radius = 0.12f;
+                shape.rotation = new Vector3(-35, 0, 0);
+                var size = ps.sizeOverLifetime; size.enabled = true; size.size = new ParticleSystem.MinMaxCurve(1, new AnimationCurve(new Keyframe(0, 0.6f), new Keyframe(1, 1.4f)));
                 var col = ps.colorOverLifetime; col.enabled = true;
-                var grad = new Gradient(); grad.SetKeys(new[] { new GradientColorKey(Color.white, 0), new GradientColorKey(Color.white, 1) }, new[] { new GradientAlphaKey(0.9f, 0), new GradientAlphaKey(0, 1) });
+                var grad = new Gradient(); grad.SetKeys(new[] { new GradientColorKey(Color.white, 0), new GradientColorKey(Color.white, 1) }, new[] { new GradientAlphaKey(0.85f, 0), new GradientAlphaKey(0, 1) });
                 col.color = grad;
-                go.GetComponent<ParticleSystemRenderer>().sharedMaterial = Resources.Load<Material>("Materials/Particles");
+                var mat = new Material(Resources.Load<Material>("Materials/Particles")) { mainTexture = FxTextures.SoftDot };
+                go.GetComponent<ParticleSystemRenderer>().sharedMaterial = mat;
                 ps.Play();
                 fx.spray = ps;
-                fx.maxRate = q == Quality.High ? 90 : 40;
+                fx.maxRate = q == Quality.High ? 70 : 30;
             }
-            var w = p.WakePoint.gameObject.AddComponent<TrailRenderer>();
-            w.sharedMaterial = Resources.Load<Material>("Materials/Wake");
-            w.time = q == Quality.Low ? 2.5f : 5f; w.minVertexDistance = 0.6f;
-            w.widthCurve = new AnimationCurve(new Keyframe(0, 0.9f), new Keyframe(1, 2.6f));
-            var wg = new Gradient(); wg.SetKeys(new[] { new GradientColorKey(Color.white, 0), new GradientColorKey(Color.white, 1) }, new[] { new GradientAlphaKey(0.55f, 0), new GradientAlphaKey(0, 1) });
-            w.colorGradient = wg;
-            w.alignment = LineAlignment.TransformZ;
-            p.WakePoint.localRotation = Quaternion.Euler(90, 0, 0);   // iz su yüzeyine yatık
-            w.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
-            fx.wake = w;
+            fx.wake = WakeView.Create(name, Resources.Load<Material>("Materials/Wake"));
             return fx;
         }
 
-        public void Tick(float speed, float waveH, float dt)
+        // bow: pruva noktası, fwd: yatay pruva yönü
+        public void Tick(Vector3 bow, Vector3 fwd, float speed, float waveH)
         {
             float kn = speed / 0.514444f;
             if (spray != null)
             {
                 var em = spray.emission;
-                em.rateOverTime = Mathf.Clamp01((kn - 2.5f) / 3.5f) * maxRate * (0.4f + waveH);
+                em.rateOverTime = Mathf.Clamp01((kn - 3f) / 3f) * maxRate * (0.3f + waveH);
             }
-            if (wake != null) wake.emitting = kn > 0.6f;
+            wake.Push(bow, fwd, speed);
         }
+
+        public void Destroy() { if (wake != null) Object.Destroy(wake.gameObject); }
     }
 }

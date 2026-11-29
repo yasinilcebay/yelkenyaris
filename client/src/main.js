@@ -5,7 +5,7 @@ import { bindEditor, openEditor, setEditorHooks, rebuildPreviewWind, refreshEdit
 import { bindReferee, renderRefRoom, renderCond, refStatusText, renderIncidents, renderRefTable, refAction } from './referee.js';
 import { NetClient, NetGame } from './net.js';
 import { Race } from '../shared/race.js';
-import { defaultCourse, makePreset, decodeCourse, encodeCourse, windName, compassName } from '../shared/course.js';
+import { defaultCourse, makePreset, decodeCourse, encodeCourse, windName, compassName, protestMode } from '../shared/course.js';
 import { getVenue } from '../shared/geo.js';
 import { DT, UP, bvec, clamp, dist } from '../shared/math.js';
 
@@ -48,7 +48,7 @@ function factList(c, extra = []) {
     ['Salınım', c.shiftAmp ? `±${Math.round(c.shiftAmp)}°, ${Math.round(c.shiftPeriod)} sn` : 'yok'],
     ['Dalga', (c.waveH || 0) >= 0.05 ? `${c.waveH.toFixed(1).replace('.', ',')} m, ${compassName(c.waveFrom)}` : 'düz su'],
     ['Rota', 'Start, ' + c.route.map(i => i + 1).join(', ') + ', Bitiş'],
-    ['Kurallar', c.rules !== false ? 'yol hakkı ve protesto açık' : 'kapalı'],
+    ['Kurallar', { ref: 'yol hakkı açık, protestolara hakem karar verir', auto: 'yol hakkı açık, protestolara sistem karar verir', off: 'yol hakkı ve protesto kapalı' }[protestMode(c)]],
     ...extra
   ];
   return rows.map(([k, val]) => [el('dt', {}, k), el('dd', {}, val)]);
@@ -224,6 +224,7 @@ function handleEvent(e, r) {
     case 'postpone': banner('Start ertelendi (AP flaması). Sayım durdu, hattın altında bekle.', '', 3.5); return;
     case 'sequence': banner('Yeni start sayımı başladı!', 'good', 2.5); return;
     case 'recall': banner('Genel geri çağırma! Hattın altına dön, yeni sayım başladı.', 'bad', 4); return;
+    case 'rulesMode': banner(e.mode === 'off' ? 'Hakem yol hakkı ve protestoyu kapattı.' : e.mode === 'auto' ? 'Protestolara artık sistem karar veriyor.' : 'Protestolara artık hakem karar veriyor.', '', 3); return;
   }
   if (e.type === 'incident' && e.other === P.id) { banner(`${nm(e.b.id)} sana yol vermedi. Protesto için X.`, '', 3.5); return; }
   if (e.type === 'protest' && e.from === P.id) { banner('Protestonu bildirdin.', 'good', 2); return; }

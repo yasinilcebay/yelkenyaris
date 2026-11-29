@@ -226,6 +226,26 @@ test('şamandıraya dokunan tekne 360° ceza borçlanır (kural 31)', () => {
   assert.ok(inc); assert.equal(inc.turns, 1); assert.equal(inc.by, a.id);
 });
 
+test('protesto modu: kodlanır; yarışta kapatılınca olaylar düşer, sisteme geçince bekleyenler karara bağlanır', async () => {
+  const { protestMode, setProtestMode } = await import('../shared/course.js');
+  const c = defaultCourse('mudanya');
+  for (const m of ['ref', 'auto', 'off']) { setProtestMode(c, m); assert.equal(protestMode(decodeCourse(encodeCourse(c))), m); }
+  // hakeme düşmüş olay, sistem moduna geçince DSQ olur
+  let { r, a, b } = twoBoats(); r.phase = 'race';
+  Object.assign(a, { twa: 45, hdg: 45, wd: 0 }); Object.assign(b, { x: a.x + 30, y: a.y, twa: -45, hdg: 315, wd: 0 });
+  r.contact(a, b); r.protest(b); run(r, 31, {});
+  assert.equal(r.incidents[0].status, 'hearing');
+  r.setProtestMode('auto');
+  assert.equal(r.incidents[0].status, 'dsq'); assert.equal(a.dsq, true); assert.equal(r.autoHearing, true);
+  // kapalı: açık olay düşer, ceza borcu silinir, yeni temas olay üretmez
+  ({ r, a, b } = twoBoats()); r.phase = 'race';
+  Object.assign(a, { twa: 45, hdg: 45, wd: 0 }); Object.assign(b, { x: a.x + 2, y: a.y, twa: -45, hdg: 315, wd: 0 });
+  r.contact(a, b); assert.equal(a.owed.length, 1);
+  r.setProtestMode('off');
+  assert.equal(r.incidents[0].status, 'void'); assert.equal(a.owed.length, 0); assert.equal(r.rules, false);
+  b.x = a.x + 1; r.collide(); assert.equal(r.incidents.length, 1);
+});
+
 // ---------- hakem komutları ----------
 test('erteleme sayımı durdurur, yeniden başlatınca tam sayım baştan başlar', () => {
   const { r } = soloRace();

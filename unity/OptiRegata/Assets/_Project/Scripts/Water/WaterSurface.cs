@@ -5,6 +5,7 @@ using UnityEngine;
 
 namespace OptiRegata
 {
+    [RequireComponent(typeof(MeshFilter), typeof(MeshRenderer))]
     public sealed class WaterSurface : MonoBehaviour
     {
         public static WaterSurface Instance { get; private set; }
@@ -27,12 +28,13 @@ namespace OptiRegata
         public static WaterSurface Create(Transform follow)
         {
             var go = new GameObject("Water");
-            var w = go.AddComponent<WaterSurface>();
-            w.Follow = follow;
+            // MeshFilter/MeshRenderer önce eklenmeli: WaterSurface.Awake ızgarayı hemen MeshFilter'a yazar.
             go.AddComponent<MeshFilter>();
             var mr = go.AddComponent<MeshRenderer>();
             mr.sharedMaterial = Resources.Load<Material>("Materials/Water");
             mr.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            var w = go.AddComponent<WaterSurface>();
+            w.Follow = follow;
             return w;
         }
 

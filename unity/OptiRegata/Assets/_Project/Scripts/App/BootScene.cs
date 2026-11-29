@@ -28,8 +28,11 @@ namespace OptiRegata
             card.Add(urlField);
             var retry = Ui.Button("Bağlan", "primary", () =>
             {
-                PlayerPrefs.SetString(AppSettings.KeyServer, urlField.value.Trim()); PlayerPrefs.Save();
-                session.Connect(urlField.value.Trim()); started = Time.time; status.text = "Bağlanılıyor…";
+                string url = Core.ServerUrl.Normalize(urlField.value);
+                if (url == null) { status.text = "Adres anlaşılamadı. Örnek: ws://localhost:3000/ws"; return; }
+                urlField.value = url;
+                PlayerPrefs.SetString(AppSettings.KeyServer, url); PlayerPrefs.Save();
+                session.Connect(url); started = Time.time; shownForm = true; status.text = "Bağlanılıyor: " + url;
             });
             retry.style.display = DisplayStyle.None; retry.name = "retry";
             card.Add(retry);

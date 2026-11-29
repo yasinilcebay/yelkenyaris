@@ -93,6 +93,7 @@ namespace OptiRegata.Core
                 case "postpone": seconds = 3.5; return "Start ertelendi (AP flaması). Hattın altında bekle.";
                 case "sequence": tone = Tone.Good; return "Yeni start sayımı başladı!";
                 case "recall": tone = Tone.Bad; seconds = 4; return "Genel geri çağırma! Hattın altına dön, yeni sayım başladı.";
+                case "rulesMode": seconds = 3; return e.Mode == "off" ? "Hakem yol hakkı ve protestoyu kapattı." : e.Mode == "auto" ? "Protestolara artık sistem karar veriyor." : "Protestolara artık hakem karar veriyor.";
             }
             if (e.Type == "incident" && e.Other == myBoat) { seconds = 3.5; return (e.Boat.HasValue ? nameOf(e.Boat.Value) : "Bir tekne") + " sana yol vermedi. Protesto edebilirsin."; }
             if (e.Type == "protest" && e.From == myBoat) { tone = Tone.Good; seconds = 2; return "Protestonu bildirdin."; }

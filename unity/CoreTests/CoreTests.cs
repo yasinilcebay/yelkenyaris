@@ -95,12 +95,41 @@ public class ProtocolTests
     }
 
     [Fact]
+    public void PracticeMessagesAndVenueList()
+    {
+        string type;
+        var h = (HelloMsg)ProtocolParser.Parse("{\"type\":\"hello\",\"v\":1,\"snapHz\":15,\"maxPlayers\":10,\"venues\":[{\"id\":\"mudanya\",\"name\":\"Mudanya\",\"region\":\"Bursa, Türkiye\"},{\"id\":\"riva\",\"name\":\"Riva del Garda\",\"region\":\"İtalya\"}]}", out type);
+        Assert.Equal(2, h.Venues.Count); Assert.Equal("riva", h.Venues[1].Id);
+        var j = (JoinedMsg)ProtocolParser.Parse("{\"type\":\"joined\",\"code\":\"123456\",\"pid\":1,\"token\":\"t\",\"name\":\"A\",\"color\":\"#fff000\",\"practice\":true}", out type);
+        Assert.True(j.Practice);
+        var p = Newtonsoft.Json.Linq.JObject.Parse(Outgoing.Practice("Ayşe", "riva", 4, 2));
+        Assert.Equal("practice", (string)p["type"]); Assert.Equal(4, (int)p["bots"]); Assert.Equal(2, (int)p["level"]); Assert.Equal("unity", (string)p["client"]);
+    }
+
+    [Fact]
     public void HexColor()
     {
         float r, g, b; Assert.True(Colors.TryParseHex("#ffd23f", out r, out g, out b));
         Assert.Equal(1f, r); Assert.Equal(0xd2 / 255f, g, 5);
         Assert.False(Colors.TryParseHex("kırmızı", out r, out g, out b));
     }
+}
+
+public class ServerUrlTests
+{
+    [Theory]
+    [InlineData("ws://localhost:3000", "ws://localhost:3000/ws")]
+    [InlineData("ws://localhost:3000/ws", "ws://localhost:3000/ws")]
+    [InlineData("localhost:3000", "ws://localhost:3000/ws")]
+    [InlineData(" http://192.168.1.20:3000/ ", "ws://192.168.1.20:3000/ws")]
+    [InlineData("https://games.ilcebay.com/yelken/", "wss://games.ilcebay.com/yelken/ws")]
+    [InlineData("games.ilcebay.com/yelken", "wss://games.ilcebay.com/yelken/ws")]
+    [InlineData("https://games.ilcebay.com/yelken/play/?oda=123456", "wss://games.ilcebay.com/yelken/ws")]
+    [InlineData("wss://valiant-pink-raven-71.hostingersite.com", "wss://valiant-pink-raven-71.hostingersite.com/ws")]
+    public void NormalizesTypedAddresses(string input, string expected) { Assert.Equal(expected, ServerUrl.Normalize(input)); }
+
+    [Fact]
+    public void RejectsEmpty() { Assert.Null(ServerUrl.Normalize("  ")); }
 }
 
 public class SnapshotBufferTests
@@ -254,5 +283,7 @@ public class CourseTests
         Assert.Null(EventText.For(e, 5, c, i => "X", out tone, out sec));   // başkasının olayı
         var inc = new GameEvent { Type = "incident", Boat = 2, Other = 5, Rule = "10" };
         Assert.Contains("Deniz", EventText.For(inc, 5, c, i => "Deniz", out tone, out sec));
+        string type; var evs = (System.Collections.Generic.List<GameEvent>)ProtocolParser.Parse("{\"type\":\"ev\",\"list\":[[\"rulesMode\",null,{\"mode\":\"off\"}]]}", out type);
+        Assert.Contains("kapattı", EventText.For(evs[0], 5, c, i => "X", out tone, out sec));
     }
 }

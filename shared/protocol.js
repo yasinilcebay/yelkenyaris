@@ -89,7 +89,7 @@ export function incidentsMsg(race) {
 }
 
 const EVENT_TYPES = new Set(['gun', 'ocs', 'ocsClear', 'start', 'recross', 'rounded', 'wrongSide', 'finish', 'incident', 'protest',
-  'penaltyStart', 'penaltyDone', 'hearing', 'decision', 'postpone', 'sequence', 'recall']);
+  'penaltyStart', 'penaltyDone', 'hearing', 'decision', 'postpone', 'sequence', 'recall', 'rulesMode']);
 export function eventsMsg(events) {
   const list = [];
   for (const e of events) {

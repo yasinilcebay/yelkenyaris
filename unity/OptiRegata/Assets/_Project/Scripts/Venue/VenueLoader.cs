@@ -252,8 +252,13 @@ namespace OptiRegata
             RenderSettings.sun = sun;
             RenderSettings.fog = true; RenderSettings.fogMode = FogMode.Linear; RenderSettings.fogColor = fog;
             RenderSettings.fogStartDistance = 600; RenderSettings.fogEndDistance = 5500;
-            var sky = Resources.Load<Material>("Materials/Skybox");
-            if (sky != null) { RenderSettings.skybox = sky; DynamicGI.UpdateEnvironment(); }
+            var skyAsset = Resources.Load<Material>("Materials/Skybox");
+            if (skyAsset != null)
+            {
+                var sky = new Material(skyAsset);
+                sky.SetColor("_GroundColor", new Color(0.28f, 0.38f, 0.46f));   // ufuk altı: deniz mavisi-gri (kahverengi değil)
+                RenderSettings.skybox = sky; DynamicGI.UpdateEnvironment();
+            }
         }
     }
 }

@@ -122,10 +122,11 @@ namespace OptiRegata.EditorTools
             Mat("Unlit", "Universal Render Pipeline/Particles/Unlit", Transparent);
             Mat("Particles", "Universal Render Pipeline/Particles/Unlit", Transparent);
             Mat("Wake", "Universal Render Pipeline/Particles/Unlit", Transparent);
-            Mat("Water", "OptiRegata/Water", null);
+            Mat("Water", "OptiRegata/Water", m => m.renderQueue = -1);   // kuyruk shader'dan (Geometry+2)
+            Mat("WaterMask", "OptiRegata/WaterMask", null);
             Mat("Instanced", "OptiRegata/VertexColorLit", m => m.enableInstancing = true);
             Mat("Terrain", "Universal Render Pipeline/Terrain/Lit", null);
-            Mat("Skybox", "Skybox/Procedural", m => { m.SetFloat("_SunSize", 0.04f); m.SetFloat("_AtmosphereThickness", 0.9f); m.SetColor("_SkyTint", new Color(0.5f, 0.6f, 0.75f)); m.SetFloat("_Exposure", 1.25f); });
+            Mat("Skybox", "Skybox/Procedural", m => { m.SetFloat("_SunSize", 0.04f); m.SetFloat("_AtmosphereThickness", 0.9f); m.SetColor("_SkyTint", new Color(0.5f, 0.6f, 0.75f)); m.SetColor("_GroundColor", new Color(0.28f, 0.38f, 0.46f)); m.SetFloat("_Exposure", 1.25f); });
         }
 
         // ---------- sahneler ----------
@@ -174,6 +175,10 @@ namespace OptiRegata.EditorTools
             PlayerSettings.WebGL.dataCaching = true;
             PlayerSettings.WebGL.template = "PROJECT:OptiRegata";
             PlayerSettings.runInBackground = true;
+            // Masaüstü: tam ekran açılır; F11 / Alt+Enter / menüden pencere moduna geçilir, pencere boyutlandırılabilir.
+            PlayerSettings.fullScreenMode = FullScreenMode.FullScreenWindow;
+            PlayerSettings.defaultScreenWidth = 1280; PlayerSettings.defaultScreenHeight = 720;
+            PlayerSettings.resizableWindow = true;
             // Input System (yeni) + eski ikisi birden: 2. Unity yeniden başlatmayı önerir.
             var settings = AssetDatabase.LoadAllAssetsAtPath("ProjectSettings/ProjectSettings.asset");
             if (settings != null && settings.Length > 0)
