@@ -149,6 +149,7 @@ test('BASE_PATH=/yelken altında sayfa, ortak modüller ve WebSocket çalışır
     const page = await fetch(base + '/yelken/'); assert.equal(page.status, 200); assert.match(await page.text(), /Opti Regata/);
     const mod = await fetch(base + '/yelken/shared/race.js'); assert.equal(mod.status, 200);
     const red = await fetch(base + '/yelken?oda=123456', { redirect: 'manual' }); assert.equal(red.status, 301); assert.equal(red.headers.get('location'), '/yelken/?oda=123456');
+    const root = await fetch(base + '/', { redirect: 'manual' }); assert.equal(root.status, 302); assert.equal(root.headers.get('location'), '/yelken/');
     const ws = new WebSocket(`ws://127.0.0.1:${s2.port}/yelken/ws`);
     await new Promise((res, rej) => { ws.once('open', res); ws.once('error', rej); });
     const c = defaultCourse(); ws.send(JSON.stringify({ type: 'create', course: encodeCourse(c), fleet: 3 }));

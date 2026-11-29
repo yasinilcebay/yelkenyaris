@@ -36,7 +36,7 @@ export function createGameServer({ port = 3000, host, tickMs = 1000 / 60, log = 
   r.use(express.static(path.join(ROOT, 'client'), { maxAge: '5m' }));
   if (base) app.use((req, res, next) => {
     const q = req.originalUrl.indexOf('?'), p = q < 0 ? req.originalUrl : req.originalUrl.slice(0, q);
-    if (p === base) return res.redirect(301, base + '/' + (q < 0 ? '' : req.originalUrl.slice(q)));
+    if (p === base || p === '/') return res.redirect(p === '/' ? 302 : 301, base + '/' + (q < 0 ? '' : req.originalUrl.slice(q)));
     next();
   });
   app.use(base || '/', r);

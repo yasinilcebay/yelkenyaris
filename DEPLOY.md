@@ -1,102 +1,81 @@
 # Yayın rehberi: games.ilcebay.com/yelken
 
-## Önce önemli bir kısıt
+## Özet
 
-Oyun **sürekli çalışan bir Node.js süreci** ve **dışarıdan gelen WebSocket (wss) bağlantıları** gerektirir. Odalar ve yarışlar sunucunun belleğinde tutulur.
+Oyun Hostinger Business planındaki **Node.js Web Uygulaması** olarak çalışıyor. 29 Kasım 2026'da geçici adres `valiant-pink-raven-71.hostingersite.com` üzerinde denendi:
 
-Hostinger'ın paylaşımlı ve Cloud planları bunu desteklemiyor:
+- `wss://.../ws` bağlantısı kabul edildi; oda açma, katılma, start, erteleme, yeniden bağlanma ve sonuçlar tarayıcıda uçtan uca çalıştı.
+- Saniyede ~15 snapshot geldi; tek bağlantı 200 saniye kesintisiz açık kaldı.
+- Hakem ve öğrenciler ayrı bağlantılardan aynı odayı gördü, yani odalar tek süreçte tutuluyor.
 
-- **Node.js Web App** (hPanel → Websites → Web App) dışa WebSocket açabilir ama **gelen WebSocket'i kabul etmez**. Hostinger'ın önerisi bu durumda VPS kullanmaktır.
-- Bu planlarda uygulama trafik yokken durdurulur, yani bellekteki odalar kaybolur. Tek bir istek de 120 saniyede kesilir.
-- Kaynaklar:
-  - https://www.hostinger.com/support/hostinger-node-js-limits-for-web-and-cloud-plans/
-  - https://www.hostinger.com/support/which-web-standards-and-connectivity-features-are-supported-at-hostinger/
-  - https://docs.hostinger.com/node.js/overview
+⚠ Hostinger'ın [Node.js sınırları sayfası](https://www.hostinger.com/support/hostinger-node-js-limits-for-web-and-cloud-plans/) gelen WebSocket'e izin verilmediğini yazıyor. Uygulamada çalışıyor, ama Hostinger bunu resmî olarak garanti etmiyor; ileride değişebilir. Değişirse [aşağıdaki VPS yolu](#yedek-yol-hostinger-vps) hazır.
 
-`games.ilcebay.com` şu an paylaşımlı barındırmada duruyor: sunucu `fr-int-web1649`, klasör `~/domains/games.ilcebay.com/public_html`, içinde yalnızca `default.php` var. Oraya yalnızca **statik dosyalar** konabilir. Tek başına antrenman ve parkur editörü statik olarak çalışır; canlı çok oyunculu mod çalışmaz.
+Bilinen sınırlar:
+- Trafik yokken uygulama durdurulur. Bir sonraki istekte kendiliğinden açılır, ama açık odalar silinir. Ders sırasında sürekli trafik olduğu için sorun olmaz; odayı dersin başında aç.
+- Her dağıtım (GitHub'a push) uygulamayı yeniden başlatır ve süren yarışları siler. Ders saatinde push etme.
+- Hostinger giriş dosyasını `require()` ile yükler. Bu yüzden `server/index.js` içinde **üst düzey `await` kullanılmamalı**; kullanılırsa uygulama 503 verir.
 
-İki uygulanabilir yol var:
+## hPanel ayarları (Node.js Web Uygulaması)
 
-| | A) Hostinger VPS (önerilen) | B) Statik sayfa paylaşımlı barındırmada, oyun sunucusu ayrı yerde |
-|---|---|---|
-| Çok oyunculu | Çalışır | Oyun sunucusu nerede çalışıyorsa oradan |
-| Adres | `https://games.ilcebay.com/yelken` | Sayfa `games.ilcebay.com/yelken`, oyun sunucusu başka bir alt alan adı (ör. `oyun.ilcebay.com`) |
-| Maliyet | VPS aylık ücreti (KVM 1 yeter) | Mevcut plan + oyun sunucusunun barındığı yer |
-| GitHub'dan dağıtım | `git pull` + `pm2 restart` (istenirse GitHub Actions) | Statik kısım için Hostinger Git; sunucu için A'daki gibi |
+| Ayar | Değer |
+|---|---|
+| Kaynak | GitHub → `yasinilcebay/yelkenyaris`, dal `main` (push edince otomatik yeniden dağıtılır) |
+| Framework | Express |
+| Node sürümü | 22 |
+| Kök dizin | `./` |
+| Build komutu | boş |
+| Giriş dosyası | `server/index.js` |
+| Ortam değişkenleri | aşağıda |
+
+`PORT` değişkenini **ekleme**; Hostinger kendisi verir.
+
+## games.ilcebay.com/yelken adresine taşıma: adım adım
+
+1. **Ortam değişkenleri.** hPanel → Web Siteleri → Node uygulamasının paneli → **Ortam değişkenleri**. Ekle ve kaydet (kaydedince yeniden dağıtılır):
+   - `BASE_PATH` = `/yelken`
+   - `PUBLIC_URL` = `https://games.ilcebay.com/yelken`
+   - `ALLOWED_ORIGINS` = `https://games.ilcebay.com`
+
+   Bu aşamada geçici adres `https://valiant-pink-raven-71.hostingersite.com/yelken/` olur. Davet bağlantıları ve QR şimdiden games adresini gösterir, ama bağlantılar 5. adım bitmeden çalışmaz.
+2. **Boş PHP sitesini kaldır.** `games.ilcebay.com` şu an içinde yalnızca `default.php` bulunan boş bir PHP/HTML sitesi. Bir alan adı aynı anda tek siteye bağlı olabilir. Web Siteleri listesinde `games.ilcebay.com` kartı → ⋮ → **Sil**. İçinde başka dosya olmadığını kontrol ettim, ama silme geri alınamaz.
+3. **Alan adını bağla.** Node uygulamasının paneli → **Alan adını bağla** (Connect domain) → `games.ilcebay.com`. `ilcebay.com` Hostinger ad sunucularındaysa DNS kendiliğinden ayarlanır.
+4. **SSL.** Bağlanınca otomatik kurulur. Kurulmazsa: Güvenlik → SSL → yeniden kur.
+5. **Kontrol:**
+   - `https://games.ilcebay.com/yelken/health` → `{"ok":true,...}`
+   - `https://games.ilcebay.com/` → `/yelken/` adresine yönlenir.
+   - Hakem: Parkur hazırla, oda aç → QR'ı telefonla okut.
+6. **Geçici adresi kaldır.** İstersen uygulamanın panelinden geçici `hostingersite.com` adresini kaldırabilirsin.
+
+Loglar: uygulama paneli → **Çalışma zamanı logları** (ya da sunucuda `~/domains/<alan>/hbuilds/current/nodejs/console.log`).
+
+## Güncelleme
+
+```bash
+git push        # main dalına push → Hostinger otomatik yeniden dağıtır (~10 sn)
+```
+Yayından önce yerelde `npm test` çalıştır.
 
 ---
 
-## A) Hostinger VPS'te tam kurulum (önerilen)
+## Yedek yol: Hostinger VPS
 
-### 1. VPS'i hazırla (hPanel)
-1. hPanel → **VPS** → yeni VPS. İşletim sistemi olarak **Ubuntu 24.04** seç. Uygulama şablonu gerekmez. KVM 1 (1 vCPU, 4 GB) 10 öğrencilik birkaç oda için fazlasıyla yeter.
-2. Kurulumda root parolası belirle ve SSH anahtarını ekle (bilgisayarındaki `~/.ssh/id_ed25519.pub`).
-3. VPS'in **IP adresini** not et.
+Hostinger Web App'te gelen WebSocket'i kapatırsa ya da odaların uykuda silinmesi sorun olursa VPS kullanılır.
 
-### 2. DNS: games alt alan adını VPS'e yönlendir
-1. hPanel → **Alan adları** → `ilcebay.com` → **DNS / Ad sunucuları**.
-2. `games` için var olan **A** (ve varsa **AAAA** ya da **CNAME**) kaydını VPS IP'siyle değiştir: Tür `A`, Ad `games`, Hedef `<VPS_IP>`, TTL 300.
-3. `ilcebay.com` ve diğer alt alan adlarına dokunma; onlar paylaşımlı barındırmada kalır.
-4. Paylaşımlı barındırmadaki boş `games.ilcebay.com` sitesini hPanel'den silebilir ya da bırakabilirsin. DNS artık VPS'i gösterdiği için devre dışı kalır.
+1. hPanel → VPS → Ubuntu 24.04 (KVM 1 yeter). SSH anahtarını ekle, IP'yi not et.
+2. DNS: `ilcebay.com` DNS bölgesinde `games` için **A** kaydı → VPS IP'si. Web App'teki alan adı bağlantısını kaldır.
+3. Sunucu:
+   ```bash
+   apt update && apt -y install nginx git ufw certbot python3-certbot-nginx
+   curl -fsSL https://deb.nodesource.com/setup_22.x | bash - && apt -y install nodejs && npm i -g pm2
+   ufw allow OpenSSH && ufw allow 'Nginx Full' && ufw --force enable
+   adduser --disabled-password --gecos "" opti && su - opti
+   git clone https://github.com/yasinilcebay/yelkenyaris.git app && cd app && npm ci --omit=dev
+   pm2 start ecosystem.config.cjs && pm2 save && exit
+   env PATH=$PATH:/usr/bin pm2 startup systemd -u opti --hp /home/opti
+   cp /home/opti/app/deploy/nginx-games.ilcebay.com.conf /etc/nginx/sites-available/games.ilcebay.com
+   ln -s /etc/nginx/sites-available/games.ilcebay.com /etc/nginx/sites-enabled/ && nginx -t && systemctl reload nginx
+   certbot --nginx -d games.ilcebay.com --redirect
+   ```
+4. Güncelleme: `cd app && git pull && npm ci --omit=dev && pm2 restart opti-regata`.
 
-### 3. Sunucuyu kur (VPS'e SSH ile)
-```bash
-ssh root@<VPS_IP>
-apt update && apt -y upgrade
-apt -y install nginx git ufw
-curl -fsSL https://deb.nodesource.com/setup_22.x | bash - && apt -y install nodejs
-npm i -g pm2
-ufw allow OpenSSH && ufw allow 'Nginx Full' && ufw --force enable
-
-adduser --disabled-password --gecos "" opti
-su - opti
-git clone https://github.com/yasinilcebay/yelkenyaris.git app
-cd app && npm ci --omit=dev
-pm2 start ecosystem.config.cjs
-pm2 save
-exit
-env PATH=$PATH:/usr/bin pm2 startup systemd -u opti --hp /home/opti   # yeniden başlatmada otomatik açılsın
-```
-Değerler [ecosystem.config.cjs](ecosystem.config.cjs) dosyasında: `PORT=3000`, `BASE_PATH=/yelken`, `PUBLIC_URL`, `ALLOWED_ORIGINS`.
-
-### 4. nginx + HTTPS (wss)
-```bash
-cp /home/opti/app/deploy/nginx-games.ilcebay.com.conf /etc/nginx/sites-available/games.ilcebay.com
-ln -s /etc/nginx/sites-available/games.ilcebay.com /etc/nginx/sites-enabled/
-nginx -t && systemctl reload nginx
-apt -y install certbot python3-certbot-nginx
-certbot --nginx -d games.ilcebay.com --redirect
-```
-- nginx yapılandırması `Upgrade`/`Connection` başlıklarını iletir. Sayfa `https` ile açılınca tarayıcı otomatik olarak `wss://games.ilcebay.com/yelken/ws` adresine bağlanır.
-- Kontrol: `https://games.ilcebay.com/yelken/health` → `{"ok":true,...}`.
-
-### 5. GitHub'dan güncelleme
-```bash
-ssh opti@<VPS_IP>
-cd app && git pull && npm ci --omit=dev && pm2 restart opti-regata
-```
-⚠ Yeniden başlatma süren yarışları ve açık odaları siler. Ders saati dışında güncelle.
-
----
-
-## B) Statik sayfalar paylaşımlı barındırmada
-
-Tek başına antrenman ve editör hemen çalışır. Çok oyunculu mod için ayrıca bir oyun sunucusu adresi gerekir (A'daki VPS ya da başka bir Node barındırma).
-
-```bash
-npm run build:static -- yelken wss://oyun.ilcebay.com/yelken/ws   # sunucu adresi yoksa boş bırak
-```
-Çıkan `dist/yelken/` klasörünü `~/domains/games.ilcebay.com/public_html/yelken/` altına yükle. Üç yol var:
-- hPanel → Dosya Yöneticisi,
-- `scp -P 65002 -r dist/yelken u385797501@92.113.28.65:domains/games.ilcebay.com/public_html/`,
-- hPanel → **Git** ile bu depoyu çekip `dist` çıktısını kopyalamak.
-
-Oyun sunucusu farklı bir adreste çalışıyorsa orada şu değişkenleri ayarla:
-- `PUBLIC_URL=https://games.ilcebay.com/yelken` (davet bağlantıları sayfayı göstersin),
-- `ALLOWED_ORIGINS=https://games.ilcebay.com`.
-
----
-
-## Neden Hostinger "Node.js Web App" seçeneği kullanılmıyor?
-
-Kurulabilir: Express ön ayarı, giriş dosyası `server/index.js`, Node 22, ortam değişkenleri, GitHub bağlantısı. Sayfalar da açılır. Ama tarayıcının `wss://.../ws` bağlantısı platform tarafından reddedilir, uygulama boşta kalınca da odalar silinir. Hostinger bu planlarda gelen WebSocket'e izin vermeye başlarsa uygulama değişiklik gerektirmeden çalışır, çünkü `PORT` ortam değişkenini okur ve proxy arkasında `X-Forwarded-Proto` başlığını kullanır.
+Ayarlar [ecosystem.config.cjs](ecosystem.config.cjs) ve [deploy/nginx-games.ilcebay.com.conf](deploy/nginx-games.ilcebay.com.conf) dosyalarında. PM2 tek süreçte (fork modunda) kalmalı; odalar bellekte tutuluyor.
