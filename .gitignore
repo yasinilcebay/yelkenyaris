@@ -1,5 +1,33 @@
 node_modules/
 dist/
+
+# Unity (unity/OptiRegata)
+unity/OptiRegata/[Ll]ibrary/
+unity/OptiRegata/[Tt]emp/
+unity/OptiRegata/[Oo]bj/
+unity/OptiRegata/[Bb]uild/
+unity/OptiRegata/[Bb]uilds/
+unity/OptiRegata/[Ll]ogs/
+unity/OptiRegata/[Uu]ser[Ss]ettings/
+unity/OptiRegata/MemoryCaptures/
+unity/OptiRegata/*.csproj
+unity/OptiRegata/*.sln
+unity/OptiRegata/*.slnx
+unity/OptiRegata/*.pidb
+unity/OptiRegata/*.booproj
+unity/OptiRegata/*.userprefs
+unity/OptiRegata/.vs/
+unity/OptiRegata/.vscode/
+unity/OptiRegata/.idea/
+unity/OptiRegata/*.apk
+unity/OptiRegata/*.aab
+# C# çekirdek testleri
+unity/CoreTests/bin/
+unity/CoreTests/obj/
+# WebGL derlemesi (büyük; yayına ayrıca yüklenir, bkz. unity/README.md)
+client/play/
+# Arazi aracı indirme önbelleği
+tools/venue-builder/.cache/
 .env
 .env.*
 *.log

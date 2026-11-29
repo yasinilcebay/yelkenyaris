@@ -115,6 +115,10 @@ Botlar da kurallara uyar, ceza atar ve protesto eder. Tek başına modda kararı
 
 Başka bir dosyaya dokunmak gerekmez. `npm test` yeni yerin merkezinin ve varsayılan parkurunun suda kaldığını da kontrol eder.
 
+## 3D oyun (Unity)
+
+Oyuncunun 3D gördüğü istemci `unity/OptiRegata` içindedir (Unity 6 LTS, URP; WebGL, Android, masaüstü). Fizik yine sunucuda koşar, Unity yalnızca çizer. Kurulum, derleme ve yayın: [unity/README.md](unity/README.md). Protokol: [docs/protocol.md](docs/protocol.md).
+
 ## Yayın
 
 Ayrıntılı rehber: [DEPLOY.md](DEPLOY.md).

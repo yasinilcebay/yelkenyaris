@@ -20,6 +20,17 @@ export function applyHumanInput(b, inp) {
   if (inp.turn) { inp.turn = false; if (!b.auto) startTurn(b); }
 }
 
+// Görsel yatma açısı (derece, yalnızca çizim için; fiziği etkilemez).
+// Pozitif = sancak tarafı aşağı (rüzgâr soldan, iskele kontra). Optimist için 0–25°.
+// Yanal kuvvet orsada en büyük, pupada en küçük; rüzgâr şiddetinin karesiyle artar; ölü bölgede yelken boşalır.
+export function heelOf(b) {
+  const a = Math.abs(b.twa), side = b.twa >= 0 ? 1 : -1;
+  if (a < 30) return 0;
+  const lateral = a < 45 ? (a - 30) / 15 : a <= 100 ? 1 - (a - 45) / 110 : Math.max(0.08, 0.5 - (a - 100) / 160);
+  const force = Math.min(1.6, (b.ws / 14) ** 2);
+  return side * Math.min(25, 22 * lateral * force);
+}
+
 // Bir fizik adımı. dir/spd: teknenin bulunduğu yerdeki rüzgâr. wave: waveEffect() sonucu ya da null.
 // Ceza dönüşü bu adımda bittiyse 'pen' döner.
 export function stepBoat(b, dir, spd, dt, rud, wave) {

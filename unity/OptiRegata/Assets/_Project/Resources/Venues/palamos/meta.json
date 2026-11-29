@@ -1,0 +1,15 @@
+{
+  "id": "palamos",
+  "name": "Palamós",
+  "size": 257,
+  "extent": 6000,
+  "min": -4,
+  "max": 133,
+  "center": [
+    41.83,
+    3.115
+  ],
+  "waterLevel": 0,
+  "light": "bright",
+  "source": "Mapzen/AWS Terrain Tiles (terrarium z13); kıyı: © OpenStreetMap katkıcıları (ODbL)"
+}

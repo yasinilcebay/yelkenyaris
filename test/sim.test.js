@@ -96,6 +96,15 @@ test('tiramola ve kavança açıları', () => {
   const g = { twa: -150 }; startTurn(g); assert.deepEqual([g.auto.dir, g.auto.rem, g.auto.kind], [-1, 60, 'gybe']);
 });
 
+test('yatma açısı: orsada en çok, pupada az, ölü bölgede sıfır, 25° sınırı, yön kontraya göre', async () => {
+  const { heelOf } = await import('../shared/physics.js');
+  assert.equal(heelOf({ twa: 10, ws: 12 }), 0);
+  assert.ok(heelOf({ twa: 50, ws: 12 }) > heelOf({ twa: 170, ws: 12 }));
+  assert.ok(heelOf({ twa: 50, ws: 12 }) > 0 && heelOf({ twa: -50, ws: 12 }) < 0, 'iskele kontra +, sancak kontra -');
+  assert.ok(heelOf({ twa: 50, ws: 20 }) > heelOf({ twa: 50, ws: 8 }));
+  assert.ok(Math.abs(heelOf({ twa: 60, ws: 40 })) <= 25);
+});
+
 // ---------- start ve OCS ----------
 function soloRace(extra) {
   const r = new Race(course(extra), { humans: [{ name: 'A', pid: 1 }], bots: 0 });

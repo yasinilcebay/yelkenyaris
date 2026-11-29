@@ -1,0 +1,15 @@
+{
+  "id": "miami",
+  "name": "Miami – Biscayne Bay",
+  "size": 257,
+  "extent": 6000,
+  "min": -4,
+  "max": 24,
+  "center": [
+    25.718,
+    -80.215
+  ],
+  "waterLevel": 0,
+  "light": "tropical",
+  "source": "Mapzen/AWS Terrain Tiles (terrarium z13); kıyı: © OpenStreetMap katkıcıları (ODbL)"
+}

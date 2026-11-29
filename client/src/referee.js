@@ -19,6 +19,7 @@ export function refAction(action, extra = {}) { S.net.client.send({ type: 'ref',
 
 export function bindReferee({ onEdit, onClose, onFit }) {
   $('#rfCopy').onclick = () => copyText($('#rfLink').value, 'Davet bağlantısı kopyalandı');
+  $('#rfPlayCopy').onclick = () => copyText($('#rfPlayLink').value, '3D oyun bağlantısı kopyalandı');
   $('#rfStart').onclick = () => refAction('start');
   $('#rfPostpone').onclick = () => refAction('postpone');
   $('#rfResume').onclick = () => refAction('resume');
@@ -57,6 +58,8 @@ export function renderRefRoom(room, created) {
     if (created.qr) q.append(el('img', { src: 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(created.qr), alt: 'Davet QR kodu' }));
     q.hidden = !created.qr;
   }
+  const play = (room && room.playLink) || (created && created.playLink) || null;
+  if (room || created) { $('#rfPlayRow').hidden = !play; if (play) $('#rfPlayLink').value = play; }
   if (!room) return;
   const online = room.players.filter(p => p.online).length;
   $('#rfCount').textContent = `${online}/${room.maxPlayers} bağlı`;

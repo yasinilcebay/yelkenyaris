@@ -1,0 +1,9 @@
+{
+  "name": "opti-venue-builder",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Unity için yarış yeri arazi verisi üretir (yükseklik haritası + kıyı)",
+  "scripts": { "build": "node index.js" },
+  "dependencies": { "pngjs": "^7.0.0" }
+}

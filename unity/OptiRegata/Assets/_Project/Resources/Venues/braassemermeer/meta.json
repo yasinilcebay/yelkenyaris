@@ -1,0 +1,15 @@
+{
+  "id": "braassemermeer",
+  "name": "Braassemermeer",
+  "size": 257,
+  "extent": 6000,
+  "min": -5,
+  "max": 11,
+  "center": [
+    52.196,
+    4.654
+  ],
+  "waterLevel": -3.5,
+  "light": "grey",
+  "source": "Mapzen/AWS Terrain Tiles (terrarium z13); kıyı: © OpenStreetMap katkıcıları (ODbL)"
+}

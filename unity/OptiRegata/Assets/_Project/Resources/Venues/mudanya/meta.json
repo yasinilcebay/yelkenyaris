@@ -1,0 +1,15 @@
+{
+  "id": "mudanya",
+  "name": "Mudanya",
+  "size": 257,
+  "extent": 6000,
+  "min": -6,
+  "max": 276,
+  "center": [
+    40.4,
+    28.88
+  ],
+  "waterLevel": 0,
+  "light": "afternoon",
+  "source": "Mapzen/AWS Terrain Tiles (terrarium z13); kıyı: © OpenStreetMap katkıcıları (ODbL)"
+}

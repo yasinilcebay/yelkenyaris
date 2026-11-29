@@ -1,4 +1,5 @@
 // Express (statik dosyalar) + ws (oyun) sunucusu.
+import fs from 'node:fs';
 import http from 'node:http';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -7,9 +8,17 @@ import { WebSocketServer } from 'ws';
 import QRCode from 'qrcode';
 import { RoomManager } from './room.js';
 import { decodeCourse, routeError, MAX_FLEET } from '../shared/course.js';
-import { PROTO } from '../shared/protocol.js';
+import { PROTO, SNAP_HZ, MAX_PLAYERS } from '../shared/protocol.js';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+
+// Unity WebGL derlemesi var mı? (client/play/index.html) 10 sn önbellekli.
+let playChecked = 0, playExists = false;
+export function resetPlayCache() { playChecked = 0; }
+export function hasPlay() {
+  if (Date.now() - playChecked > 10000) { playChecked = Date.now(); playExists = fs.existsSync(path.join(ROOT, 'client', 'play', 'index.html')); }
+  return playExists;
+}
 
 // BASE_PATH: uygulama bir alt yolda yayınlanıyorsa (ör. /yelken). Boş = kök.
 export function normBase(p) { p = String(p || '').trim().replace(/\/+$/, ''); return p && !p.startsWith('/') ? '/' + p : p; }
@@ -31,7 +40,19 @@ export function createGameServer({ port = 3000, host, tickMs = 1000 / 60, log = 
   const rooms = new RoomManager();
 
   const r = express.Router();
-  r.get('/health', (req, res) => res.json({ ok: true, rooms: rooms.rooms.size, proto: PROTO }));
+  r.get('/health', (req, res) => res.json({ ok: true, rooms: rooms.rooms.size, proto: PROTO, play: hasPlay() }));
+  // Unity WebGL derlemesi (client/play/): önceden sıkıştırılmış .br/.gz dosyaları doğru başlıklarla sunulur.
+  // (Unity'de "Decompression Fallback" açıksa .unityweb dosyaları başlıksız da çalışır.)
+  r.use('/play', (req, res, next) => {
+    const m = req.path.match(/\.(br|gz)$/);
+    if (!m) return next();
+    const inner = req.path.slice(0, -m[0].length);
+    res.set('Content-Encoding', m[1] === 'br' ? 'br' : 'gzip');
+    res.set('Vary', 'Accept-Encoding');
+    res.type(inner.endsWith('.js') ? 'application/javascript' : inner.endsWith('.wasm') ? 'application/wasm'
+      : inner.endsWith('.json') ? 'application/json' : 'application/octet-stream');
+    next();
+  });
   r.use('/shared', express.static(path.join(ROOT, 'shared'), { maxAge: '5m' }));
   r.use(express.static(path.join(ROOT, 'client'), { maxAge: '5m' }));
   if (base) app.use((req, res, next) => {
@@ -53,11 +74,13 @@ export function createGameServer({ port = 3000, host, tickMs = 1000 / 60, log = 
     ws.on('pong', () => { ws.isAlive = true; });
     const reply = obj => { if (ws.readyState === 1) ws.send(JSON.stringify(obj)); };
     const fail = (msg, code = 'bad') => reply({ type: 'error', code, msg });
+    reply({ type: 'hello', v: PROTO, snapHz: SNAP_HZ, maxPlayers: MAX_PLAYERS });
 
     ws.on('message', async raw => {
       if (++s.msgs > 120) return;              // saniyede en fazla 120 mesaj
       let m; try { m = JSON.parse(raw); } catch (e) { return; }
       if (!m || typeof m.type !== 'string') return;
+      if (m.v !== undefined && m.v !== PROTO) return fail(`Oyun sürümü uyumsuz (istemci ${m.v}, sunucu ${PROTO}). Oyunu güncelle.`, 'version');
       switch (m.type) {
         case 'ping': reply({ type: 'pong', c: m.c }); return;
         case 'create': {
@@ -68,9 +91,10 @@ export function createGameServer({ port = 3000, host, tickMs = 1000 / 60, log = 
           const fleet = Math.max(1, Math.min(MAX_FLEET, Number(m.fleet) || c.fleet || 10));
           if (s.room) s.room.leave(ws);
           const room = rooms.create(c, fleet, code => `${s.base}/?oda=${code}`);
+          room.playLinkFn = () => hasPlay() ? `${s.base}/play/?oda=${room.code}` : null;
           try { room.qr = await QRCode.toString(room.link, { type: 'svg', margin: 1, errorCorrectionLevel: 'M' }); } catch (e) { room.qr = null; }
           s.room = room; s.role = 'ref';
-          reply({ type: 'created', code: room.code, token: room.refToken, link: room.link, qr: room.qr });
+          reply({ type: 'created', code: room.code, token: room.refToken, link: room.link, playLink: room.playLinkFn(), qr: room.qr });
           room.addRef(ws);
           log(`oda açıldı ${room.code}`);
           return;
@@ -80,7 +104,7 @@ export function createGameServer({ port = 3000, host, tickMs = 1000 / 60, log = 
           if (!room || room.refToken !== m.token) return fail('Hakem oturumu bulunamadı.', 'noRoom');
           if (s.room && s.room !== room) s.room.leave(ws);
           s.room = room; s.role = 'ref';
-          reply({ type: 'created', code: room.code, token: room.refToken, link: room.link, qr: room.qr, rejoin: true });
+          reply({ type: 'created', code: room.code, token: room.refToken, link: room.link, playLink: room.playLinkFn ? room.playLinkFn() : null, qr: room.qr, rejoin: true });
           room.addRef(ws);
           return;
         }
@@ -88,7 +112,7 @@ export function createGameServer({ port = 3000, host, tickMs = 1000 / 60, log = 
           const room = rooms.get(m.code);
           if (!room) return fail('Bu kodla açık bir oda yok. Kodu kontrol et.', 'noRoom');
           if (s.room && s.room !== room) s.room.leave(ws);
-          const res = room.join(ws, m.name, typeof m.token === 'string' ? m.token : null);
+          const res = room.join(ws, m.name, typeof m.token === 'string' ? m.token : null, m.client);
           if (res.error) return fail(res.error, 'join');
           s.room = room; s.role = 'player';
           const p = res.player;

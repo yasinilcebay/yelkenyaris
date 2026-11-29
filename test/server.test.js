@@ -159,6 +159,51 @@ test('BASE_PATH=/yelken altında sayfa, ortak modüller ve WebSocket çalışır
   } finally { await s2.close(); }
 });
 
+test('protokol: hello, sürüm kontrolü, istemci türü, açık parkur ve yer verisi, yatma açısı', async () => {
+  const c = client(); await c.open();
+  const hello = await c.wait('hello'); assert.equal(hello.v, 1); assert.equal(hello.snapHz, 15);
+  c.send({ type: 'join', code: '123456', name: 'X', v: 99 });
+  const e = await c.wait('error'); assert.equal(e.code, 'version');
+  const { ref, created } = await makeRoom(3);
+  const roomMsg = await ref.wait('room');
+  assert.ok(Array.isArray(roomMsg.courseData.marks) && roomMsg.courseData.start.pin.length === 2);
+  assert.equal(roomMsg.venue.id, 'mudanya'); assert.ok(roomMsg.venue.land[0].length > 4);
+  c.send({ type: 'join', code: created.code, name: 'Unity', client: 'unity', v: 1 });
+  await c.wait('joined');
+  const st = await ref.wait(m => m.type === 'room' && m.players.some(p => p.client === 'unity'));
+  assert.ok(st);
+  ref.send({ type: 'ref', action: 'start' });
+  const meta = await c.wait('race'); assert.ok(meta.courseData.marks.length > 0);
+  const s = await c.wait('snap');
+  assert.equal(s.b[0].length, 18, 'snapshot tekne dizisi 18 alan (17: heel)');
+  await c.close(); await ref.close();
+});
+
+test('Unity WebGL: /play altındaki .br dosyaları doğru başlıkla sunulur, hakeme 3D bağlantısı gider', async () => {
+  const fs = await import('node:fs'), path = await import('node:path');
+  const { resetPlayCache } = await import('../server/app.js');
+  const play = new URL('../client/play/', import.meta.url);
+  const existed = fs.existsSync(play);
+  if (existed) return;   // gerçek derleme varsa dokunma
+  fs.mkdirSync(new URL('Build/', play), { recursive: true });
+  fs.writeFileSync(new URL('index.html', play), '<html>3D</html>');
+  fs.writeFileSync(new URL('Build/x.framework.js.br', play), Buffer.from([1, 2, 3]));
+  fs.writeFileSync(new URL('Build/x.wasm.br', play), Buffer.from([1, 2, 3]));
+  resetPlayCache();
+  try {
+    const base = `http://127.0.0.1:${srv.port}`;
+    const js = await fetch(base + '/play/Build/x.framework.js.br');
+    assert.equal(js.status, 200); assert.equal(js.headers.get('content-encoding'), 'br'); assert.match(js.headers.get('content-type'), /javascript/);
+    const wasm = await fetch(base + '/play/Build/x.wasm.br');
+    assert.match(wasm.headers.get('content-type'), /application\/wasm/);
+    const { ref, created } = await makeRoom();
+    assert.ok(created.playLink && created.playLink.endsWith('/play/?oda=' + created.code));
+    await ref.close();
+  } finally {
+    fs.rmSync(play, { recursive: true, force: true }); resetPlayCache(); void path;
+  }
+});
+
 test('hakem olmayan biri hakem komutu veremez', async () => {
   const { ref, created } = await makeRoom();
   const p = client(); await p.open();

@@ -1,0 +1,15 @@
+{
+  "id": "cesme",
+  "name": "Çeşme",
+  "size": 257,
+  "extent": 6000,
+  "min": -5,
+  "max": 171,
+  "center": [
+    38.335,
+    26.265
+  ],
+  "waterLevel": 0,
+  "light": "bright",
+  "source": "Mapzen/AWS Terrain Tiles (terrarium z13); kıyı: © OpenStreetMap katkıcıları (ODbL)"
+}

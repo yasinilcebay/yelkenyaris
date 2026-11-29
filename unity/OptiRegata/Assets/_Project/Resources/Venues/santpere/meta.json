@@ -1,0 +1,15 @@
+{
+  "id": "santpere",
+  "name": "Sant Pere Pescador – Roses Körfezi",
+  "size": 257,
+  "extent": 6000,
+  "min": -4,
+  "max": 11,
+  "center": [
+    42.185,
+    3.14
+  ],
+  "waterLevel": 0,
+  "light": "bright",
+  "source": "Mapzen/AWS Terrain Tiles (terrarium z13); kıyı: © OpenStreetMap katkıcıları (ODbL)"
+}

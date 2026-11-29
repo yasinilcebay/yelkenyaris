@@ -1,0 +1,15 @@
+{
+  "id": "mardelplata",
+  "name": "Mar del Plata",
+  "size": 257,
+  "extent": 6000,
+  "min": -4,
+  "max": 64,
+  "center": [
+    -38.045,
+    -57.495
+  ],
+  "waterLevel": 0,
+  "light": "grey",
+  "source": "Mapzen/AWS Terrain Tiles (terrarium z13); kıyı: © OpenStreetMap katkıcıları (ODbL)"
+}

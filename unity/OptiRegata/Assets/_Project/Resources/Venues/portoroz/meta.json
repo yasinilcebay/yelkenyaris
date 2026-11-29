@@ -1,0 +1,15 @@
+{
+  "id": "portoroz",
+  "name": "Portorož – Piran Körfezi",
+  "size": 257,
+  "extent": 6000,
+  "min": -5,
+  "max": 147,
+  "center": [
+    45.503,
+    13.565
+  ],
+  "waterLevel": 0,
+  "light": "bright",
+  "source": "Mapzen/AWS Terrain Tiles (terrarium z13); kıyı: © OpenStreetMap katkıcıları (ODbL)"
+}

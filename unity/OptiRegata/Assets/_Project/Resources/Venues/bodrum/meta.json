@@ -1,0 +1,15 @@
+{
+  "id": "bodrum",
+  "name": "Bodrum",
+  "size": 257,
+  "extent": 6000,
+  "min": -5,
+  "max": 144,
+  "center": [
+    37.005,
+    27.405
+  ],
+  "waterLevel": 0,
+  "light": "bright",
+  "source": "Mapzen/AWS Terrain Tiles (terrarium z13); kıyı: © OpenStreetMap katkıcıları (ODbL)"
+}

@@ -3,7 +3,7 @@ import crypto from 'node:crypto';
 import { Race, HUMAN_COLORS } from '../shared/race.js';
 import { DT } from '../shared/math.js';
 import { encodeCourse, decodeCourse, cloneCourse, sanitizeCond, condOf, routeError, MAX_FLEET } from '../shared/course.js';
-import { SNAP_HZ, MAX_PLAYERS, raceMeta, snapshot, eventsMsg, incidentsMsg } from '../shared/protocol.js';
+import { SNAP_HZ, MAX_PLAYERS, raceMeta, snapshot, eventsMsg, incidentsMsg, courseData, venueData } from '../shared/protocol.js';
 
 export const token = () => crypto.randomBytes(16).toString('hex');
 
@@ -28,9 +28,11 @@ export class Room {
   state() {
     return {
       type: 'room', code: this.code, phase: this.phase, fleet: this.fleet, raceNo: this.raceNo, link: this.link,
-      course: encodeCourse(this.course), cond: condOf(this.course), maxPlayers: MAX_PLAYERS, refOnline: this.refs.size > 0,
+      playLink: this.playLinkFn ? this.playLinkFn() : null,
+      course: encodeCourse(this.course), courseData: courseData(this.course), venue: venueData(this.course.venue),
+      cond: condOf(this.course), maxPlayers: MAX_PLAYERS, refOnline: this.refs.size > 0,
       postponed: !!(this.race && this.race.postponed), racePhase: this.race ? this.race.phase : null,
-      players: [...this.players.values()].map(p => ({ pid: p.pid, name: p.name, online: !!p.ws, color: p.color, boatId: p.boatId }))
+      players: [...this.players.values()].map(p => ({ pid: p.pid, name: p.name, online: !!p.ws, color: p.color, boatId: p.boatId, client: p.client }))
     };
   }
   pushState() { this.broadcast(this.state()); }
@@ -44,7 +46,7 @@ export class Room {
   }
   // ---------- katılım ----------
   addRef(ws) { this.refs.add(ws); this.lastActive = Date.now(); this.syncTo(ws); this.pushState(); }
-  join(ws, name, tok) {
+  join(ws, name, tok, client = 'web') {
     name = cleanName(name);
     if (!name) return { error: 'Önce adını yaz.' };
     let p = tok ? [...this.players.values()].find(x => x.token === tok) : null;
@@ -63,6 +65,7 @@ export class Room {
       this.players.set(p.pid, p);
     }
     p.input = { rud: 0 };
+    p.client = client === 'unity' ? 'unity' : 'web';
     this.lastActive = Date.now();
     this.attach(p);
     return { player: p };

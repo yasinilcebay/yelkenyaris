@@ -1,0 +1,15 @@
+{
+  "id": "riva",
+  "name": "Riva del Garda",
+  "size": 257,
+  "extent": 6000,
+  "min": -14,
+  "max": 1439,
+  "center": [
+    45.864,
+    10.853
+  ],
+  "waterLevel": 61,
+  "light": "mountain",
+  "source": "Mapzen/AWS Terrain Tiles (terrarium z13); kıyı: © OpenStreetMap katkıcıları (ODbL)"
+}
